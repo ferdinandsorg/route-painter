@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --radius: 0.75rem;
+  --background: oklch(0.985 0.004 280);
+  --foreground: oklch(0.22 0.02 280);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.02 280);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.02 280);
+  --primary: oklch(0.68 0.19 45);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.96 0.006 280);
+  --secondary-foreground: oklch(0.28 0.02 280);
+  --muted: oklch(0.96 0.006 280);
+  --muted-foreground: oklch(0.48 0.02 280);
+  --accent: oklch(0.96 0.006 280);
+  --accent-foreground: oklch(0.28 0.02 280);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.9 0.008 280);
+  --input: oklch(0.98 0.004 280);
+  --ring: oklch(0.68 0.19 45);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.13 0.01 280);
+  --foreground: oklch(0.93 0.01 280);
+  --card: oklch(0.17 0.015 280);
+  --card-foreground: oklch(0.93 0.01 280);
+  --popover: oklch(0.17 0.015 280);
+  --popover-foreground: oklch(0.93 0.01 280);
+  --primary: oklch(0.68 0.19 45);
+  --primary-foreground: oklch(0.15 0.02 45);
+  --secondary: oklch(0.24 0.02 280);
+  --secondary-foreground: oklch(0.93 0.01 280);
+  --muted: oklch(0.24 0.02 280);
+  --muted-foreground: oklch(0.65 0.02 280);
+  --accent: oklch(0.24 0.02 280);
+  --accent-foreground: oklch(0.93 0.01 280);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.93 0.01 280);
+  --border: oklch(0.28 0.02 280);
+  --input: oklch(0.2 0.015 280);
+  --ring: oklch(0.68 0.19 45);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    margin: 0;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+}
+
+.maplibregl-map {
+  width: 100%;
+  height: 100%;
+  font-family: inherit;
+}
+
+.route-popup.maplibregl-popup {
+  z-index: 1100;
+}
+
+.route-popup .maplibregl-popup-content {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.route-popup .maplibregl-popup-tip {
+  border-top-color: oklch(1 0 0 / 0.95);
+  border-bottom-color: oklch(1 0 0 / 0.95);
+}
+
+.dark .route-popup .maplibregl-popup-tip {
+  border-top-color: oklch(0.17 0.015 280 / 0.95);
+  border-bottom-color: oklch(0.17 0.015 280 / 0.95);
+}
+
+.maplibregl-ctrl-group {
+  background: oklch(1 0 0 / 0.94);
+  border: 1px solid oklch(0 0 0 / 0.1);
+  box-shadow: 0 1px 4px oklch(0 0 0 / 0.12);
+}
+
+.dark .maplibregl-ctrl-group {
+  background: oklch(0.17 0.015 280 / 0.92);
+  border: 1px solid oklch(1 0 0 / 0.08);
+  box-shadow: none;
+}
+
+.dark .maplibregl-ctrl-group button {
+  filter: invert(1);
+}
