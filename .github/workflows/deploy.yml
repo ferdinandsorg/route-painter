@@ -1,0 +1,73 @@
+# Baut die App bei jedem Push auf main und gleicht sie per FTP mit dem
+# Server ab. Hochgeladen wird nur, was sich seit dem letzten Lauf geändert
+# hat (die Action merkt sich den Stand in .ftp-deploy-sync-state.json auf
+# dem Server).
+#
+# Benötigte Repository-Secrets (Settings → Secrets and variables → Actions):
+#   FTP_SERVER      z. B. ftp.example.de
+#   FTP_USERNAME
+#   FTP_PASSWORD
+#   FTP_SERVER_DIR  Zielordner auf dem Server, mit / am Ende, z. B. /app/
+#
+# Die .env mit STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, BASE_URL,
+# SESSION_SECRET und NODE_ENV=production liegt nur auf dem Server und wird
+# hier weder hochgeladen noch gelöscht.
+
+name: Deploy per FTP
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+
+      - name: Frontend bauen
+        run: |
+          npm ci --prefix client
+          npm run build --prefix client
+
+      - name: Server-Abhängigkeiten (ohne Dev)
+        run: npm ci --omit=dev
+
+      - name: Paket zusammenstellen
+        run: |
+          mkdir -p deploy/client deploy/tmp
+          cp server.js package.json package-lock.json deploy/
+          cp -R node_modules deploy/
+          cp -R client/dist deploy/client/
+          # Passenger (Plesk, cPanel) startet die App neu, wenn sich diese
+          # Datei ändert; andere Hosts ignorieren sie.
+          date -u +%FT%TZ > deploy/tmp/restart.txt
+
+      - name: Per FTP abgleichen
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          local-dir: ./deploy/
+          # Verschlüsselt; nur falls der Host kein FTPS kann: ftp.
+          protocol: ftps
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.DS_Store
+            .env

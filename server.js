@@ -262,7 +262,9 @@ app.get("/api/activities", async (req, res) => {
 if (isProd) {
   const distPath = path.join(__dirname, "client", "dist");
   app.use(express.static(distPath));
-  app.get("*", (req, res) => {
+  // Express 5 braucht einen benannten Platzhalter ("*" allein stürzt ab).
+  // SPA-Pfade wie /datenschutz bekommen die index.html.
+  app.get("/{*path}", (req, res) => {
     res.sendFile(path.join(distPath, "index.html"));
   });
 }

@@ -8,7 +8,8 @@ import { Icon } from "@/components/ui/icon";
  */
 export function PrivacyPage() {
   return (
-    <main className="bg-background text-foreground min-h-dvh px-5 py-10 md:py-16">
+    // html und body scrollen nie (die Karte ist die Seite); hier scrollt main.
+    <main className="bg-background text-foreground h-dvh overflow-y-auto px-5 py-10 md:py-16">
       <article className="mx-auto flex max-w-[42rem] flex-col gap-8 text-base leading-relaxed">
         <a
           href="/"
