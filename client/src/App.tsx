@@ -255,7 +255,6 @@ function App() {
         sportOptions={sportOptions}
         mapStyle={mapStyle}
         loading={loading}
-        timezone={Intl.DateTimeFormat().resolvedOptions().timeZone}
         onFromChange={setFrom}
         onToChange={setTo}
         onSportChange={setSport}

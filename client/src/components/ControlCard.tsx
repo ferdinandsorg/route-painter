@@ -26,7 +26,6 @@ type ControlCardProps = {
   sportOptions: string[];
   mapStyle: MapStyle;
   loading: boolean;
-  timezone: string;
   onFromChange: (value: string) => void;
   onToChange: (value: string) => void;
   onSportChange: (value: string) => void;
@@ -52,7 +51,7 @@ function initials(name: string | null): string {
     .join("");
 }
 
-/** Konto-Menü: Name, Zeitzone, Logout; schließt bei Escape und Klick daneben. */
+/** Konto-Menü: wer eingeloggt ist und Logout; schließt bei Escape und Klick daneben. */
 /** Strava-Profilbild, sonst (oder wenn es nicht lädt) die Initialen. */
 function Avatar({ name, src }: { name: string | null; src: string | null }) {
   const [failed, setFailed] = useState(false);
@@ -77,12 +76,10 @@ function Avatar({ name, src }: { name: string | null; src: string | null }) {
 function AccountMenu({
   athleteName,
   athleteAvatar,
-  timezone,
   onLogout,
 }: {
   athleteName: string | null;
   athleteAvatar: string | null;
-  timezone: string;
   onLogout: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -120,17 +117,17 @@ function AccountMenu({
       {open ? (
         <div
           id="account-menu"
-          className="bg-popover text-popover-foreground border-border absolute right-0 bottom-full mb-3 w-64 rounded-xl border p-3 shadow-[0_2px_8px_var(--map-ctrl-shadow)]"
+          className="bg-popover text-popover-foreground border-border absolute right-0 bottom-full mb-3 w-60 rounded-xl border p-3 shadow-[0_2px_8px_var(--map-ctrl-shadow)]"
         >
-          <p className="text-muted-foreground text-sm">
-            Eingeloggt als{" "}
-            <span className="text-foreground font-medium">
-              {athleteName || "Athlete"}
-            </span>
-          </p>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Zeitzone: {timezone}
-          </p>
+          <div className="flex items-center gap-3">
+            <Avatar name={athleteName} src={athleteAvatar} />
+            <div className="min-w-0">
+              <p className="text-muted-foreground text-xs">Eingeloggt als</p>
+              <p className="truncate text-sm font-semibold">
+                {athleteName || "Athlete"}
+              </p>
+            </div>
+          </div>
           <Button
             variant="outline"
             size="sm"
@@ -156,7 +153,6 @@ export function ControlCard({
   sportOptions,
   mapStyle,
   loading,
-  timezone,
   onFromChange,
   onToChange,
   onSportChange,
@@ -321,7 +317,6 @@ export function ControlCard({
         <AccountMenu
           athleteName={athleteName}
           athleteAvatar={athleteAvatar}
-          timezone={timezone}
           onLogout={onLogout}
         />
 
