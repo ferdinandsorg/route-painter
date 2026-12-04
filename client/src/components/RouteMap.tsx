@@ -146,6 +146,22 @@ function fitCamera(map: MaplibreMap, bounds: Bounds, duration: number) {
   });
 }
 
+function matchesSport(activity: Activity, sportFilter: string) {
+  if (!sportFilter || sportFilter === "all") return true;
+  return activity.sport_type.toLowerCase() === sportFilter.toLowerCase();
+}
+
+/**
+ * Routen, die die Animation zeichnet: nur die gewählte Sportart. Gibt es
+ * davon keine, setzt App den Filter auf "Alle" zurück; dann alle.
+ */
+function animatedActivities(activities: Activity[], sportFilter: string) {
+  const matching = activities.filter((activity) =>
+    matchesSport(activity, sportFilter)
+  );
+  return matching.length ? matching : activities;
+}
+
 function sportFilterExpression(sportFilter: string) {
   if (!sportFilter || sportFilter === "all") return ["literal", true];
   return [
@@ -177,8 +193,8 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
     const [animationDone, setAnimationDone] = useState(false);
 
     // Aktuelle Props für die rAF-Schleife, ohne sie neu zu starten.
-    const latest = useRef({ activities, loadingData, onProgress });
-    latest.current = { activities, loadingData, onProgress };
+    const latest = useRef({ activities, loadingData, onProgress, sportFilter });
+    latest.current = { activities, loadingData, onProgress, sportFilter };
 
     const userMovedRef = useRef(false);
     const skipHandlerRef = useRef<(() => void) | null>(null);
@@ -187,13 +203,10 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
 
     const filteredActivities = useMemo(
       () =>
-        activities.filter((activity) => {
-          if (!activity.polyline) return false;
-          if (!sportFilter || sportFilter === "all") return true;
-          return (
-            activity.sport_type.toLowerCase() === sportFilter.toLowerCase()
-          );
-        }),
+        activities.filter(
+          (activity) =>
+            Boolean(activity.polyline) && matchesSport(activity, sportFilter)
+        ),
       [activities, sportFilter]
     );
 
@@ -317,7 +330,12 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
       const report = (animating: boolean) => {
         latest.current.onProgress({
           drawn: drawnCount,
-          total: order ? order.length : latest.current.activities.length,
+          total: order
+            ? order.length
+            : animatedActivities(
+                latest.current.activities,
+                latest.current.sportFilter
+              ).length,
           current,
           animating,
           radiusKm,
@@ -350,7 +368,11 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
 
       const tick = (now: number) => {
         if (cancelled) return;
-        const { activities: all, loadingData: stillLoading } = latest.current;
+        const {
+          activities: all,
+          loadingData: stillLoading,
+          sportFilter: sportNow,
+        } = latest.current;
         const map = mapRef.current?.getMap();
 
         if (
@@ -373,7 +395,9 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
             frame = requestAnimationFrame(tick);
             return;
           }
-          const paths = all
+          // Nur die gewählte Sportart animieren; ausgeblendete Routen
+          // würden sonst unsichtbar Zeit in der Abfolge belegen.
+          const paths = animatedActivities(all, sportNow)
             .map(getRoutePath)
             .filter((path): path is RoutePath => path != null);
           order = orderFromHotspot(paths).ordered;

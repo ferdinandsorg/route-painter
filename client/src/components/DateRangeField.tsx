@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 type DateRangeFieldProps = {
   from: string;
   to: string;
-  onFromChange: (value: string) => void;
-  onToChange: (value: string) => void;
+  /** Zeitraum setzen und gleich die Routen dafür laden. */
+  onLoadRange: (range: { from: string; to: string }) => void;
   className?: string;
 };
 
@@ -78,14 +78,14 @@ function CalendarChevron({ orientation = "down", className }: ChevronProps) {
 /**
  * Zeitraum als ein Auslöser mit Popover: Schnellwahl, darunter ein
  * Bereichskalender. Tippen (Start, dann Ende) oder über die Tage wischen
- * setzt einen Entwurf; "Übernehmen" oder ein erneuter Klick auf das Feld
- * übernimmt ihn, Escape und ein Klick daneben verwerfen ihn.
+ * setzt einen Entwurf; "Routen laden" oder ein erneuter Klick auf das Feld
+ * lädt ihn, Escape und ein Klick daneben verwerfen ihn. Die Schnellwahl
+ * lädt sofort.
  */
 export function DateRangeField({
   from,
   to,
-  onFromChange,
-  onToChange,
+  onLoadRange,
   className,
 }: DateRangeFieldProps) {
   const [open, setOpen] = useState(false);
@@ -121,12 +121,19 @@ export function DateRangeField({
     setOpen(true);
   };
 
-  const apply = (range: Draft = draft) => {
-    if (range.to) {
-      onFromChange(range.from);
-      onToChange(range.to);
-    }
+  const load = (range: { from: string; to: string }) => {
+    onLoadRange(range);
     setOpen(false);
+  };
+
+  // Erneuter Klick auf das Feld lädt nur, wenn sich etwas geändert hat;
+  // sonst schließt er bloß.
+  const closeOrLoad = () => {
+    if (draft.to && (draft.from !== from || draft.to !== to)) {
+      load({ from: draft.from, to: draft.to });
+    } else {
+      setOpen(false);
+    }
   };
 
   // Tippen: ohne offenen Start beginnt ein neuer Bereich, sonst endet er.
@@ -177,7 +184,6 @@ export function DateRangeField({
   const today = new Date();
   const todayValue = toInputDate(today);
   const complete = draft.to !== null;
-  const changed = complete && (draft.from !== from || draft.to !== to);
 
   return (
     // Bewusst nicht "relative": das Popover richtet sich an der Leiste aus.
@@ -188,7 +194,7 @@ export function DateRangeField({
         aria-expanded={open}
         aria-controls="date-range-popover"
         aria-label={`Zeitraum: ${formatRange(from, to)}`}
-        onClick={() => (open ? apply() : openPopover())}
+        onClick={() => (open ? closeOrLoad() : openPopover())}
         className="border-input bg-input text-foreground hover:bg-accent focus-visible:ring-ring/50 focus-visible:border-ring active:bg-accent flex h-10 w-full min-w-0 items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
       >
         <Icon name="calendar" className="text-muted-foreground" />
@@ -221,7 +227,7 @@ export function DateRangeField({
                   key={preset.label}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => apply({ from: presetFrom, to: todayValue })}
+                  onClick={() => load({ from: presetFrom, to: todayValue })}
                   className={cn(
                     "focus-visible:ring-ring/50 h-8 rounded-full border px-3 text-sm transition-colors outline-none focus-visible:ring-2",
                     active
@@ -272,8 +278,13 @@ export function DateRangeField({
                 ? formatRange(draft.from, draft.to ?? "")
                 : "Ende wählen"}
             </p>
-            <Button size="sm" disabled={!changed} onClick={() => apply()}>
-              Übernehmen
+            {/* Auch ohne Änderung aktiv: lädt den Zeitraum dann neu. */}
+            <Button
+              size="sm"
+              disabled={!draft.to}
+              onClick={() => draft.to && load({ from: draft.from, to: draft.to })}
+            >
+              Routen laden
             </Button>
           </div>
         </div>

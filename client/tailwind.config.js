@@ -8,6 +8,7 @@ export default {
         border: "var(--border)",
         input: "var(--input)",
         ring: "var(--ring)",
+        strava: "var(--strava)",
         background: "var(--background)",
         foreground: "var(--foreground)",
         primary: {

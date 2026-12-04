@@ -59,20 +59,27 @@ function App() {
   const abortRef = useRef<AbortController | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  // Routen je Sportart; gezählt wird nur, was eine Strecke hat und damit
+  // auf der Karte landet. Sportarten ganz ohne Strecke tauchen nicht auf.
+  const sportCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const activity of activities) {
+      const type = activity.sport_type?.trim();
+      if (!type || !activity.polyline) continue;
+      counts[type] = (counts[type] ?? 0) + 1;
+    }
+    return counts;
+  }, [activities]);
   const sportOptions = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          activities
-            .map((activity) => activity.sport_type?.trim())
-            .filter(Boolean) as string[]
-        )
-      ).sort(),
-    [activities]
+    () => Object.keys(sportCounts).sort(),
+    [sportCounts]
   );
 
-  const loadRoutes = useCallback(async () => {
-    if (!from || !to || from > to) {
+  // Optional mit Zeitraum: Schnellwahl-Chips laden sofort, bevor der neue
+  // State von from/to hier angekommen ist.
+  const loadRoutes = useCallback(async (range?: { from: string; to: string }) => {
+    const { from: rangeFrom, to: rangeTo } = range ?? { from, to };
+    if (!rangeFrom || !rangeTo || rangeFrom > rangeTo) {
       setLoadError("Bitte wähle einen gültigen Zeitraum.");
       return;
     }
@@ -91,7 +98,7 @@ function App() {
 
     try {
       const seen = new Set<number>();
-      for await (const page of fetchActivityPages(from, to, controller.signal)) {
+      for await (const page of fetchActivityPages(rangeFrom, rangeTo, controller.signal)) {
         const fresh = page.activities.filter((activity) => {
           if (seen.has(activity.id)) return false;
           seen.add(activity.id);
@@ -241,7 +248,7 @@ function App() {
           progress={animProgress}
           error={loadError}
           onSkip={() => setSkipToken((token) => token + 1)}
-          onRetry={loadRoutes}
+          onRetry={() => loadRoutes()}
         />
       ) : null}
 
@@ -253,13 +260,16 @@ function App() {
         to={to}
         sport={sport}
         sportOptions={sportOptions}
-        mapStyle={mapStyle}
+        sportCounts={sportCounts}
         loading={loading}
-        onFromChange={setFrom}
-        onToChange={setTo}
+        mapStyle={mapStyle}
         onSportChange={setSport}
         onMapStyleChange={setMapStyle}
-        onLoad={loadRoutes}
+        onLoadRange={(range) => {
+          setFrom(range.from);
+          setTo(range.to);
+          void loadRoutes(range);
+        }}
         onLogout={handleLogout}
         onSaveImage={saveMapAsImage}
       />

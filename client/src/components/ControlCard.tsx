@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { DateRangeField } from "@/components/DateRangeField";
+import { ConnectWithStrava, PoweredByStrava } from "@/components/StravaBrand";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -11,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatRange } from "@/lib/format";
+import { isDarkMapStyle } from "@/lib/mapStyles";
 import { formatSportLabel, SportIcon } from "@/lib/sportIcons";
 import { cn } from "@/lib/utils";
 import type { MapStyle } from "@/types";
@@ -24,13 +26,12 @@ type ControlCardProps = {
   to: string;
   sport: string;
   sportOptions: string[];
-  mapStyle: MapStyle;
+  sportCounts: Record<string, number>;
   loading: boolean;
-  onFromChange: (value: string) => void;
-  onToChange: (value: string) => void;
+  mapStyle: MapStyle;
   onSportChange: (value: string) => void;
   onMapStyleChange: (value: MapStyle) => void;
-  onLoad: () => void;
+  onLoadRange: (range: { from: string; to: string }) => void;
   onLogout: () => void;
   onSaveImage: () => void;
 };
@@ -73,13 +74,28 @@ function Avatar({ name, src }: { name: string | null; src: string | null }) {
   );
 }
 
+const legalLinkClass =
+  "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 shrink-0 rounded-sm px-1 text-xs transition-colors outline-none focus-visible:ring-2";
+
+/** Routenzahl hinter der Sportart; steht auch im geschlossenen Feld. */
+function RouteCount({ value }: { value: number }) {
+  return (
+    <span className="text-muted-foreground ml-2 tabular-nums">
+      <span className="sr-only">, Routen: </span>
+      {value}
+    </span>
+  );
+}
+
 function AccountMenu({
   athleteName,
   athleteAvatar,
+  dark,
   onLogout,
 }: {
   athleteName: string | null;
   athleteAvatar: string | null;
+  dark: boolean;
   onLogout: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -137,6 +153,12 @@ function AccountMenu({
             <Icon name="logout" />
             Logout
           </Button>
+          <div className="border-border mt-3 flex items-center justify-between gap-3 border-t pt-3">
+            <PoweredByStrava dark={dark} />
+            <a href="/datenschutz" className={legalLinkClass}>
+              Datenschutz
+            </a>
+          </div>
         </div>
       ) : null}
     </div>
@@ -151,17 +173,23 @@ export function ControlCard({
   to,
   sport,
   sportOptions,
-  mapStyle,
+  sportCounts,
   loading,
-  onFromChange,
-  onToChange,
+  mapStyle,
   onSportChange,
   onMapStyleChange,
-  onLoad,
+  onLoadRange,
   onLogout,
   onSaveImage,
 }: ControlCardProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const totalRoutes = Object.values(sportCounts).reduce((a, b) => a + b, 0);
+  // Beim Laden ist die Liste leer: die gewählte Sportart bleibt trotzdem
+  // stehen, nur die Zahlen fehlen, bis alles da ist.
+  const options =
+    sport !== "all" && !sportOptions.includes(sport)
+      ? [...sportOptions, sport].sort()
+      : sportOptions;
 
   const mapStyleSelect = (
     <Select
@@ -199,10 +227,11 @@ export function ControlCard({
         data-slot="card"
         className={cn(barClass, "flex items-center gap-2 p-2")}
       >
-        <Button asChild>
-          <a href="/auth">Mit Strava einloggen</a>
-        </Button>
+        <ConnectWithStrava />
         {mapStyleSelect}
+        <a href="/datenschutz" className={legalLinkClass}>
+          Datenschutz
+        </a>
       </div>
     );
   }
@@ -237,8 +266,7 @@ export function ControlCard({
       <DateRangeField
         from={from}
         to={to}
-        onFromChange={onFromChange}
-        onToChange={onToChange}
+        onLoadRange={onLoadRange}
         className="flex-1 md:w-auto md:flex-none"
       />
 
@@ -275,14 +303,18 @@ export function ControlCard({
           <SelectContent>
             <SelectItem value="all" icon={<SportIcon sportType="all" />}>
               Alle
+              {loading ? null : <RouteCount value={totalRoutes} />}
             </SelectItem>
-            {sportOptions.map((option) => (
+            {options.map((option) => (
               <SelectItem
                 key={option}
                 value={option}
                 icon={<SportIcon sportType={option} />}
               >
                 {formatSportLabel(option)}
+                {loading ? null : (
+                  <RouteCount value={sportCounts[option] ?? 0} />
+                )}
               </SelectItem>
             ))}
           </SelectContent>
@@ -291,17 +323,6 @@ export function ControlCard({
         {mapStyleSelect}
 
         <span className="bg-border hidden h-6 w-px md:block" aria-hidden="true" />
-
-        <Button className="shrink-0" disabled={loading} onClick={onLoad}>
-          {loading ? (
-            "Lade…"
-          ) : (
-            <>
-              <span className="sm:hidden">Laden</span>
-              <span className="hidden sm:inline">Routen laden</span>
-            </>
-          )}
-        </Button>
 
         <Button
           data-slot="save-fab"
@@ -317,6 +338,7 @@ export function ControlCard({
         <AccountMenu
           athleteName={athleteName}
           athleteAvatar={athleteAvatar}
+          dark={isDarkMapStyle(mapStyle)}
           onLogout={onLogout}
         />
 

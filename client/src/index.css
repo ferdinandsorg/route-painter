@@ -5,6 +5,7 @@
 /* Hallmark · dropped onChange={(event) => onFromChange(event.target.value)}, onChange={(event) => onToChange(event.target.value)} · the two date inputs became the inline range calendar in DateRangeField, whose day clicks call the same onFromChange and onToChange */
 /* Hallmark · dropped from, to · ids of the removed date inputs; the calendar has no per-field ids */
 /* Hallmark · dropped {loadedRange.to} · the loading card no longer repeats the date range; the bar below already shows it */
+/* Hallmark · dropped onClick={onLoad}, onLoad={loadRoutes}, onToChange={setTo} · the bar's load button is gone; the date popover's "Routen laden" and the preset chips call loadRoutes with the range via onLoadRange, which also sets from and to */
 /* Hallmark · dropped routes-progress · the thin preview layer is gone; the frequency layer now grows during the animation, so widths no longer jump at the end */
 
 @tailwind base;
@@ -36,6 +37,8 @@
   --border: oklch(0.89 0.008 60);
   --input: oklch(0.975 0.004 60);
   --ring: oklch(0.6 0.19 45);
+  /* Strava brand orange, required as-is for "View on Strava" links. */
+  --strava: #fc5200;
 
   /* Map chrome (MapLibre controls and popup tip) */
   --map-ctrl-bg: oklch(0.995 0.002 60 / 0.94);

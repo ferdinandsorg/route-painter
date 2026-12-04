@@ -51,16 +51,16 @@ export function RoutePopupCard({ activity, onClose }: RoutePopupProps) {
       </CardContent>
 
       <CardFooter className="border-border border-t px-4 py-3">
-        <Button asChild size="sm" className="w-full gap-2">
-          <a
-            href={`https://www.strava.com/activities/${activity.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon name="open-in-new" className="size-4" />
-            Auf Strava öffnen
-          </a>
-        </Button>
+        {/* Strava-Vorgabe: genau "View on Strava", fett und in #FC5200. */}
+        <a
+          href={`https://www.strava.com/activities/${activity.id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-strava focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+        >
+          View on Strava
+          <Icon name="open-in-new" className="size-4" />
+        </a>
       </CardFooter>
     </Card>
   );
