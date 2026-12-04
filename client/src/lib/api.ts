@@ -1,7 +1,8 @@
 import type { Activity, MeResponse } from "@/types";
 
 export function toInputDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export function defaultDateRange(): { from: string; to: string } {
@@ -25,29 +26,68 @@ export async function fetchMe(): Promise<MeResponse> {
   return res.json();
 }
 
-export async function fetchActivities(
+export type ActivityPage = {
+  activities: Activity[];
+  /** Fortschritt 0..1 über den angefragten Zeitraum (nach Datum). */
+  progress: number;
+  done: boolean;
+};
+
+const PER_PAGE = 100;
+
+/**
+ * Lädt Aktivitäten seitenweise, chronologisch (alt → neu). Jede Seite wird
+ * sofort ausgegeben, damit die Karte schon zeichnen kann, während der Rest
+ * noch lädt.
+ */
+export async function* fetchActivityPages(
   from: string,
-  to: string
-): Promise<Activity[]> {
-  const params = new URLSearchParams({
-    after: String(toEpochSecondsLocalStart(from)),
-    before: String(toEpochSecondsLocalEnd(to)),
-  });
+  to: string,
+  signal?: AbortSignal
+): AsyncGenerator<ActivityPage> {
+  const after = toEpochSecondsLocalStart(from);
+  const before = toEpochSecondsLocalEnd(to);
+  const span = Math.max(1, before - after);
 
-  const res = await fetch(`/api/activities?${params}`, {
-    credentials: "include",
-  });
+  for (let page = 1; page <= 50; page++) {
+    const params = new URLSearchParams({
+      after: String(after),
+      before: String(before),
+      page: String(page),
+      per_page: String(PER_PAGE),
+    });
 
-  if (res.status === 401) {
-    throw new Error("not_authenticated");
+    const res = await fetch(`/api/activities?${params}`, {
+      credentials: "include",
+      signal,
+    });
+
+    if (res.status === 401) throw new Error("not_authenticated");
+    if (res.status === 429) throw new Error("rate_limited");
+    if (!res.ok) throw new Error("Fehler beim Laden der Routen.");
+
+    const data: {
+      activities?: Activity[];
+      hasMore?: boolean;
+      lastStartDate?: string | null;
+    } = await res.json();
+
+    const activities = (data.activities ?? []).sort(
+      (a, b) => Date.parse(a.start_date) - Date.parse(b.start_date)
+    );
+    const done = !data.hasMore;
+    const reached = data.lastStartDate
+      ? Date.parse(data.lastStartDate) / 1000
+      : before;
+
+    yield {
+      activities,
+      progress: done ? 1 : Math.min(0.99, Math.max(0, (reached - after) / span)),
+      done,
+    };
+
+    if (done) return;
   }
-
-  if (!res.ok) {
-    throw new Error("Fehler beim Laden der Routen.");
-  }
-
-  const data = await res.json();
-  return data.activities ?? [];
 }
 
 export async function logout(): Promise<void> {

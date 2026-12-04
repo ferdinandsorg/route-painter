@@ -59,6 +59,13 @@ function isAuthed(req) {
   return Boolean(req.session?.strava?.access_token);
 }
 
+/** Strava liefert ohne eigenes Bild einen relativen Platzhalterpfad. */
+function getAthleteAvatar(req) {
+  const athlete = req.session?.strava?.athlete;
+  const url = athlete?.profile_medium || athlete?.profile;
+  return typeof url === "string" && /^https:\/\//.test(url) ? url : null;
+}
+
 function getAthleteName(req) {
   const athlete = req.session?.strava?.athlete;
   if (!athlete?.firstname) return null;
@@ -124,7 +131,9 @@ async function stravaFetch(req, apiPath, params = {}) {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Strava API error ${res.status}: ${text}`);
+    const error = new Error(`Strava API error ${res.status}: ${text}`);
+    error.status = res.status;
+    throw error;
   }
 
   return res.json();
@@ -165,7 +174,8 @@ app.get("/oauth/callback", async (req, res) => {
   try {
     const { code, state } = req.query;
     if (!code) return res.status(400).send("Missing code");
-    if (state !== req.session.oauth_state) return res.status(400).send("Invalid state");
+    if (!state || state !== req.session.oauth_state) return res.status(400).send("Invalid state");
+    req.session.oauth_state = null;
 
     const token = await tokenExchange(String(code));
     req.session.strava = {
@@ -188,6 +198,7 @@ app.get("/api/me", (req, res) => {
     authenticated: authed,
     athlete: authed ? req.session.strava.athlete : null,
     athleteName: authed ? getAthleteName(req) : null,
+    athleteAvatar: authed ? getAthleteAvatar(req) : null,
   });
 });
 
@@ -207,26 +218,24 @@ app.get("/api/activities", async (req, res) => {
 
     const after = req.query.after ? Number(req.query.after) : undefined;
     const before = req.query.before ? Number(req.query.before) : undefined;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const perPage = Math.min(200, Math.max(1, Number(req.query.per_page) || 100));
 
-    const perPage = 200;
-    let page = 1;
-    let all = [];
+    // Eine Seite pro Request: der Client lädt seitenweise und kann so
+    // Fortschritt anzeigen und Routen sofort animieren. Strava sortiert nur
+    // dann aufsteigend (alt → neu), wenn ausschließlich `after` gesetzt ist —
+    // deshalb `before` hier selbst anwenden.
+    const batch = await stravaFetch(req, "/athlete/activities", {
+      after,
+      per_page: perPage,
+      page,
+    });
 
-    while (true) {
-      const batch = await stravaFetch(req, "/athlete/activities", {
-        after,
-        before,
-        per_page: perPage,
-        page,
-      });
+    const beforeMs = before ? before * 1000 : Infinity;
+    const inRange = batch.filter((activity) => Date.parse(activity.start_date) <= beforeMs);
+    const passedEnd = inRange.length < batch.length;
 
-      all = all.concat(batch);
-      if (!batch.length || batch.length < perPage) break;
-      page += 1;
-      if (page > 20) break;
-    }
-
-    const cleaned = all
+    const cleaned = inRange
       .filter((activity) => activity?.map?.summary_polyline)
       .map((activity) => ({
         id: activity.id,
@@ -237,9 +246,15 @@ app.get("/api/activities", async (req, res) => {
         polyline: activity.map.summary_polyline,
       }));
 
-    res.json({ activities: cleaned });
+    res.json({
+      activities: cleaned,
+      hasMore: batch.length === perPage && !passedEnd,
+      lastStartDate: inRange.length ? inRange[inRange.length - 1].start_date : null,
+    });
   } catch (error) {
     console.error(error);
+    if (error.status === 401) return res.status(401).json({ error: "not_authenticated" });
+    if (error.status === 429) return res.status(429).json({ error: "rate_limited" });
     res.status(500).json({ error: "server_error", message: String(error.message || error) });
   }
 });

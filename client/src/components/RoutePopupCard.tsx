@@ -1,4 +1,3 @@
-import { ExternalLink, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,17 +8,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { RouteFeatureProperties } from "@/lib/geojson";
+import type { RouteProperties } from "@/lib/routePath";
 import { formatSportLabel, SportIcon } from "@/lib/sportIcons";
+import { Icon } from "@/components/ui/icon";
+
+const dateTimeFormat = new Intl.DateTimeFormat("de-DE", {
+  dateStyle: "long",
+  timeStyle: "short",
+});
 
 type RoutePopupProps = {
-  activity: RouteFeatureProperties;
+  activity: RouteProperties;
   onClose: () => void;
 };
 
 export function RoutePopupCard({ activity, onClose }: RoutePopupProps) {
   return (
-    <Card className="w-[240px] gap-0 py-0 shadow-xl">
+    <Card className="w-[240px] gap-0 py-0 shadow-md">
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 px-4 py-3">
         <CardTitle className="pr-1 text-sm leading-snug font-semibold">
           {activity.name}
@@ -31,16 +36,16 @@ export function RoutePopupCard({ activity, onClose }: RoutePopupProps) {
           onClick={onClose}
           aria-label="Schließen"
         >
-          <X className="size-4" />
+          <Icon name="close" />
         </Button>
       </CardHeader>
 
       <CardContent className="space-y-2 px-4 pb-3">
         <p className="text-muted-foreground text-xs">
-          {new Date(activity.start_date).toLocaleString()}
+          {dateTimeFormat.format(new Date(activity.start_date))}
         </p>
         <Badge variant="secondary" className="gap-1.5">
-          <SportIcon sportType={activity.sport_type} className="size-3.5" />
+          <SportIcon sportType={activity.sport_type} className="size-4" />
           {formatSportLabel(activity.sport_type)}
         </Badge>
       </CardContent>
@@ -52,7 +57,7 @@ export function RoutePopupCard({ activity, onClose }: RoutePopupProps) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <ExternalLink className="size-4" />
+            <Icon name="open-in-new" className="size-4" />
             Auf Strava öffnen
           </a>
         </Button>

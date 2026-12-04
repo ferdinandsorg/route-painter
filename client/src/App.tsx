@@ -1,29 +1,63 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ControlCard } from "@/components/ControlCard";
+import { LoadingHud } from "@/components/LoadingHud";
 import { RouteMap, type RouteMapHandle } from "@/components/RouteMap";
-import { Button } from "@/components/ui/button";
 import {
   defaultDateRange,
-  fetchActivities,
+  fetchActivityPages,
   fetchMe,
   logout,
 } from "@/lib/api";
 import { isDarkMapStyle } from "@/lib/mapStyles";
-import type { Activity, MapStyle } from "@/types";
+import type { Activity, AnimationProgress, MapStyle } from "@/types";
+
+const MAP_STYLES: MapStyle[] = ["dark", "positron", "satellite"];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Ansicht aus der URL lesen (?from=…&to=…&sport=…&style=…). */
+function readUrlState(defaults: { from: string; to: string }) {
+  const params = new URLSearchParams(window.location.search);
+  const from = params.get("from");
+  const to = params.get("to");
+  const style = params.get("style") as MapStyle | null;
+  return {
+    from: from && DATE_RE.test(from) ? from : defaults.from,
+    to: to && DATE_RE.test(to) ? to : defaults.to,
+    sport: params.get("sport") || "all",
+    mapStyle: style && MAP_STYLES.includes(style) ? style : "dark",
+  };
+}
+
+const IDLE_PROGRESS: AnimationProgress = {
+  drawn: 0,
+  total: 0,
+  current: null,
+  animating: false,
+  radiusKm: 0,
+};
 
 function App() {
   const mapRef = useRef<RouteMapHandle>(null);
   const defaults = useMemo(() => defaultDateRange(), []);
+  const initial = useMemo(() => readUrlState(defaults), [defaults]);
 
   const [authenticated, setAuthenticated] = useState(false);
   const [athleteName, setAthleteName] = useState<string | null>(null);
-  const [from, setFrom] = useState(defaults.from);
-  const [to, setTo] = useState(defaults.to);
-  const [sport, setSport] = useState("all");
-  const [mapStyle, setMapStyle] = useState<MapStyle>("dark");
+  const [athleteAvatar, setAthleteAvatar] = useState<string | null>(null);
+  const [from, setFrom] = useState(initial.from);
+  const [to, setTo] = useState(initial.to);
+  const [sport, setSport] = useState(initial.sport);
+  const [mapStyle, setMapStyle] = useState<MapStyle>(initial.mapStyle);
   const [loading, setLoading] = useState(false);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [loadId, setLoadId] = useState(0);
+  const [dataProgress, setDataProgress] = useState(0);
+  const [skipToken, setSkipToken] = useState(0);
+  const [animProgress, setAnimProgress] =
+    useState<AnimationProgress>(IDLE_PROGRESS);
+  const abortRef = useRef<AbortController | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const sportOptions = useMemo(
     () =>
@@ -38,25 +72,54 @@ function App() {
   );
 
   const loadRoutes = useCallback(async () => {
-    if (!from || !to) {
-      window.alert("Bitte wähle einen gültigen Zeitraum.");
+    if (!from || !to || from > to) {
+      setLoadError("Bitte wähle einen gültigen Zeitraum.");
       return;
     }
 
+    setLoadError(null);
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setActivities([]);
+    setDataProgress(0);
+    setAnimProgress(IDLE_PROGRESS);
+    setLoadId((id) => id + 1);
     setLoading(true);
+
     try {
-      const nextActivities = await fetchActivities(from, to);
-      setActivities(nextActivities);
+      const seen = new Set<number>();
+      for await (const page of fetchActivityPages(from, to, controller.signal)) {
+        const fresh = page.activities.filter((activity) => {
+          if (seen.has(activity.id)) return false;
+          seen.add(activity.id);
+          return true;
+        });
+        if (fresh.length) setActivities((prev) => prev.concat(fresh));
+        setDataProgress(page.progress);
+      }
     } catch (error) {
+      if (controller.signal.aborted) return;
       if (error instanceof Error && error.message === "not_authenticated") {
-        window.alert("Nicht eingeloggt. Bitte mit Strava einloggen.");
+        // Das Bedienfeld zeigt danach wieder den Login.
         setAuthenticated(false);
         return;
       }
+      if (error instanceof Error && error.message === "rate_limited") {
+        setLoadError(
+          "Strava-Limit erreicht. In ein paar Minuten erneut versuchen."
+        );
+        return;
+      }
       console.error(error);
-      window.alert("Fehler beim Laden der Routen. Details in der Konsole.");
+      setLoadError("Strava hat nicht geantwortet. Details in der Konsole.");
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) {
+        setLoading(false);
+        abortRef.current = null;
+      }
     }
   }, [from, to]);
 
@@ -65,27 +128,53 @@ function App() {
       .then((me) => {
         setAuthenticated(me.authenticated);
         setAthleteName(me.athleteName);
+        setAthleteAvatar(me.athleteAvatar ?? null);
       })
       .catch(console.error);
   }, []);
 
+  // Nur einmal nach dem Login automatisch laden — nicht bei jeder
+  // Datumsänderung (vorher löste jede Eingabe einen Strava-Request aus).
+  const loadRoutesRef = useRef(loadRoutes);
+  loadRoutesRef.current = loadRoutes;
   useEffect(() => {
-    if (authenticated) {
-      loadRoutes();
-    }
-  }, [authenticated, loadRoutes]);
+    if (authenticated) loadRoutesRef.current();
+  }, [authenticated]);
 
+  // Unbekannte Sportart erst nach dem Laden zurücksetzen (sonst ginge ein
+  // Filter aus der URL verloren, bevor die Aktivitäten da sind).
   useEffect(() => {
+    if (loading || !activities.length) return;
     if (sport !== "all" && !sportOptions.includes(sport)) {
       setSport("all");
     }
-  }, [sport, sportOptions]);
+  }, [sport, sportOptions, loading, activities.length]);
+
+  // Ansicht in die URL schreiben, damit sie teil- und neu ladbar ist.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    params.set("from", from);
+    params.set("to", to);
+    if (sport === "all") params.delete("sport");
+    else params.set("sport", sport);
+    if (mapStyle === "dark") params.delete("style");
+    else params.set("style", mapStyle);
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`
+    );
+  }, [from, to, sport, mapStyle]);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", isDarkMapStyle(mapStyle));
+    document.documentElement.dataset.theme = isDarkMapStyle(mapStyle)
+      ? "dark"
+      : "light";
   }, [mapStyle]);
 
   async function handleLogout() {
+    abortRef.current?.abort();
     await logout();
     setAuthenticated(false);
     setAthleteName(null);
@@ -95,7 +184,7 @@ function App() {
   function saveMapAsImage() {
     const cardEl = document.querySelector("[data-slot='card']");
     const fabEl = document.querySelector("[data-slot='save-fab']");
-    const controls = document.querySelector(".maplibregl-ctrl-top-left");
+    const controls = document.querySelector("[data-slot='map-controls']");
 
     const previous = {
       card: cardEl instanceof HTMLElement ? cardEl.style.visibility : "",
@@ -137,13 +226,29 @@ function App() {
       <RouteMap
         ref={mapRef}
         activities={activities}
+        loadId={loadId}
+        loadingData={loading}
+        skipToken={skipToken}
         sportFilter={sport}
         mapStyle={mapStyle}
+        onProgress={setAnimProgress}
       />
+
+      {authenticated && (loadId > 0 || loadError) ? (
+        <LoadingHud
+          loadingData={loading}
+          dataProgress={dataProgress}
+          progress={animProgress}
+          error={loadError}
+          onSkip={() => setSkipToken((token) => token + 1)}
+          onRetry={loadRoutes}
+        />
+      ) : null}
 
       <ControlCard
         authenticated={authenticated}
         athleteName={athleteName}
+        athleteAvatar={athleteAvatar}
         from={from}
         to={to}
         sport={sport}
@@ -157,17 +262,8 @@ function App() {
         onMapStyleChange={setMapStyle}
         onLoad={loadRoutes}
         onLogout={handleLogout}
+        onSaveImage={saveMapAsImage}
       />
-
-      {authenticated ? (
-        <Button
-          data-slot="save-fab"
-          className="fixed right-4 bottom-44 z-[1000] rounded-full shadow-lg"
-          onClick={saveMapAsImage}
-        >
-          Als Bild speichern
-        </Button>
-      ) : null}
     </div>
   );
 }
