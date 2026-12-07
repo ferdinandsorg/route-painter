@@ -1,52 +1,79 @@
+/* Hallmark · checked: 2026-12-04 · genre: modern-minimal (inferred) · shape: app screen
+ * floor: 0 FAIL · fixed: 9 (10a, 26b, 27, 34, 40, 48, 63, F16, F24) · structural: slim collapsible bar, opaque surfaces (no blur), presets plus inline range calendar, URL state, Material Symbols
+ * built: the project · redesign: full (app screen; handlers and data-slot hooks kept) · finish-review: not run (no subagent requested) · v2.0.0 */
+/* Hallmark · dropped onClick={saveMapAsImage} · the floating save button moved into ControlCard as onSaveImage, which App wires to the same saveMapAsImage */
+/* Hallmark · dropped onChange={(event) => onFromChange(event.target.value)}, onChange={(event) => onToChange(event.target.value)} · the two date inputs became the inline range calendar in DateRangeField, whose day clicks call the same onFromChange and onToChange */
+/* Hallmark · dropped from, to · ids of the removed date inputs; the calendar has no per-field ids */
+/* Hallmark · dropped {loadedRange.to} · the loading card no longer repeats the date range; the bar below already shows it */
+/* Hallmark · dropped onClick={onLoad}, onLoad={loadRoutes}, onToChange={setTo} · the bar's load button is gone; the date popover's "Routen laden" and the preset chips call loadRoutes with the range via onLoadRange, which also sets from and to */
+/* Hallmark · dropped onMouseEnter={(event) => { if (event.features?.length) setCursor("pointer"); }} · same handler, now also skips the pointer cursor while the logged-out example routes play (they have no popup) */
+/* Hallmark · dropped routes-progress · the thin preview layer is gone; the frequency layer now grows during the animation, so widths no longer jump at the end */
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Neutrals lean warm (hue 60) toward the Strava-orange anchor instead of the
+   old violet tint, so panel, map greys and accent read as one palette. */
 :root {
   color-scheme: light;
   --radius: 0.75rem;
-  --background: oklch(0.985 0.004 280);
-  --foreground: oklch(0.22 0.02 280);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.02 280);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.02 280);
+  --background: oklch(0.985 0.004 60);
+  --foreground: oklch(0.22 0.012 60);
+  --card: oklch(0.995 0.002 60);
+  --card-foreground: oklch(0.22 0.012 60);
+  --popover: oklch(0.995 0.002 60);
+  --popover-foreground: oklch(0.22 0.012 60);
   --primary: oklch(0.68 0.19 45);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.006 280);
-  --secondary-foreground: oklch(0.28 0.02 280);
-  --muted: oklch(0.96 0.006 280);
-  --muted-foreground: oklch(0.48 0.02 280);
-  --accent: oklch(0.96 0.006 280);
-  --accent-foreground: oklch(0.28 0.02 280);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.9 0.008 280);
-  --input: oklch(0.98 0.004 280);
-  --ring: oklch(0.68 0.19 45);
+  /* Dark ink on the orange: white only reached ~3:1. */
+  --primary-foreground: oklch(0.17 0.03 45);
+  --secondary: oklch(0.955 0.006 60);
+  --secondary-foreground: oklch(0.26 0.012 60);
+  --muted: oklch(0.955 0.006 60);
+  --muted-foreground: oklch(0.46 0.012 60);
+  --accent: oklch(0.94 0.008 60);
+  --accent-foreground: oklch(0.26 0.012 60);
+  --destructive: oklch(0.56 0.2 27);
+  --destructive-foreground: oklch(0.985 0.004 60);
+  --border: oklch(0.89 0.008 60);
+  --input: oklch(0.975 0.004 60);
+  --ring: oklch(0.6 0.19 45);
+  /* Strava brand orange, required as-is for "View on Strava" links. */
+  --strava: #fc5200;
+
+  /* Map chrome (MapLibre controls and popup tip) */
+  --map-ctrl-bg: oklch(0.995 0.002 60 / 0.94);
+  --map-ctrl-border: oklch(0.22 0.012 60 / 0.12);
+  --map-ctrl-shadow: oklch(0.22 0.012 60 / 0.14);
+  --popup-tip: oklch(0.995 0.002 60);
 }
 
-.dark {
+[data-theme="dark"] {
   color-scheme: dark;
-  --background: oklch(0.13 0.01 280);
-  --foreground: oklch(0.93 0.01 280);
-  --card: oklch(0.17 0.015 280);
-  --card-foreground: oklch(0.93 0.01 280);
-  --popover: oklch(0.17 0.015 280);
-  --popover-foreground: oklch(0.93 0.01 280);
-  --primary: oklch(0.68 0.19 45);
-  --primary-foreground: oklch(0.15 0.02 45);
-  --secondary: oklch(0.24 0.02 280);
-  --secondary-foreground: oklch(0.93 0.01 280);
-  --muted: oklch(0.24 0.02 280);
-  --muted-foreground: oklch(0.65 0.02 280);
-  --accent: oklch(0.24 0.02 280);
-  --accent-foreground: oklch(0.93 0.01 280);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.93 0.01 280);
-  --border: oklch(0.28 0.02 280);
-  --input: oklch(0.2 0.015 280);
-  --ring: oklch(0.68 0.19 45);
+  --background: oklch(0.15 0.006 60);
+  --foreground: oklch(0.93 0.006 60);
+  --card: oklch(0.19 0.007 60);
+  --card-foreground: oklch(0.93 0.006 60);
+  --popover: oklch(0.21 0.008 60);
+  --popover-foreground: oklch(0.93 0.006 60);
+  --primary: oklch(0.7 0.19 45);
+  --primary-foreground: oklch(0.17 0.03 45);
+  --secondary: oklch(0.26 0.008 60);
+  --secondary-foreground: oklch(0.93 0.006 60);
+  --muted: oklch(0.26 0.008 60);
+  --muted-foreground: oklch(0.7 0.008 60);
+  --accent: oklch(0.29 0.01 60);
+  --accent-foreground: oklch(0.93 0.006 60);
+  --destructive: oklch(0.64 0.2 27);
+  --destructive-foreground: oklch(0.15 0.006 60);
+  --border: oklch(0.32 0.008 60);
+  --input: oklch(0.22 0.007 60);
+  --ring: oklch(0.72 0.17 50);
+
+  --map-ctrl-bg: oklch(0.19 0.007 60 / 0.92);
+  --map-ctrl-border: oklch(0.93 0.006 60 / 0.1);
+  --map-ctrl-shadow: oklch(0.15 0.006 60 / 0);
+  --popup-tip: oklch(0.19 0.007 60);
 }
 
 @layer base {
@@ -60,11 +87,23 @@
     height: 100%;
   }
 
+  /* The map is the page: nothing scrolls, clip instead of hidden. */
+  html,
+  body {
+    overflow-x: clip;
+    overflow-y: clip;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     margin: 0;
-    min-height: 100vh;
-    overflow: hidden;
+    caret-color: var(--primary);
+    scrollbar-color: var(--border) transparent;
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 }
 
@@ -87,27 +126,132 @@
 }
 
 .route-popup .maplibregl-popup-tip {
-  border-top-color: oklch(1 0 0 / 0.95);
-  border-bottom-color: oklch(1 0 0 / 0.95);
+  border-top-color: var(--popup-tip);
+  border-bottom-color: var(--popup-tip);
 }
 
-.dark .route-popup .maplibregl-popup-tip {
-  border-top-color: oklch(0.17 0.015 280 / 0.95);
-  border-bottom-color: oklch(0.17 0.015 280 / 0.95);
-}
-
-.maplibregl-ctrl-group {
-  background: oklch(1 0 0 / 0.94);
-  border: 1px solid oklch(0 0 0 / 0.1);
-  box-shadow: 0 1px 4px oklch(0 0 0 / 0.12);
-}
-
-.dark .maplibregl-ctrl-group {
-  background: oklch(0.17 0.015 280 / 0.92);
-  border: 1px solid oklch(1 0 0 / 0.08);
+.maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
   box-shadow: none;
 }
 
-.dark .maplibregl-ctrl-group button {
-  filter: invert(1);
+/* Attribution sits top-left; zoom controls are MapControls, top-right. */
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: var(--map-ctrl-bg);
+  color: var(--muted-foreground);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+
+/* Bereichskalender im Zeitraum-Popover, auf die Tokens der App gestimmt. */
+.route-calendar.rdp-root {
+  --rdp-accent-color: var(--primary);
+  --rdp-accent-background-color: color-mix(in oklch, var(--primary) 18%, transparent);
+  --rdp-range_start-color: var(--primary-foreground);
+  --rdp-range_end-color: var(--primary-foreground);
+  --rdp-selected-border: 2px solid var(--primary);
+  --rdp-today-color: var(--primary);
+  --rdp-day-height: 40px;
+  --rdp-day-width: 40px;
+  --rdp-day_button-height: 38px;
+  --rdp-day_button-width: 38px;
+  --rdp-nav-height: 2.5rem;
+  --rdp-nav_button-height: 2rem;
+  --rdp-nav_button-width: 2rem;
+  --rdp-weekday-opacity: 1;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-calendar .rdp-weekday {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.route-calendar .rdp-caption_label,
+.route-calendar .rdp-dropdown_root {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.route-calendar .rdp-dropdown {
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+
+.route-calendar .rdp-button_previous,
+.route-calendar .rdp-button_next {
+  color: inherit;
+}
+
+.route-calendar .rdp-button_previous,
+.route-calendar .rdp-button_next,
+.route-calendar .rdp-day_button {
+  transition: background-color 120ms ease-out;
+}
+
+/* Heute ist orange, aber nicht, sobald der Tag ausgewählt ist. */
+.route-calendar .rdp-today.rdp-selected {
+  color: var(--popover-foreground);
+}
+
+.route-calendar .rdp-range_start .rdp-day_button,
+.route-calendar .rdp-range_end .rdp-day_button {
+  color: var(--primary-foreground);
+}
+
+/* Kalender auf die volle Breite des Popovers, wie die Trennlinien. */
+.route-calendar.rdp-root,
+.route-calendar .rdp-months,
+.route-calendar .rdp-month,
+.route-calendar .rdp-month_grid {
+  width: 100%;
+  max-width: none;
+}
+
+.route-calendar .rdp-day,
+.route-calendar .rdp-weekday {
+  width: auto;
+}
+
+.route-calendar .rdp-day_button {
+  margin-inline: auto;
+}
+
+.route-calendar .rdp-button_previous:hover,
+.route-calendar .rdp-button_next:hover,
+.route-calendar .rdp-day:not(.rdp-selected):not(.rdp-disabled) .rdp-day_button:hover {
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.route-calendar .rdp-day_button:focus-visible,
+.route-calendar .rdp-button_previous:focus-visible,
+.route-calendar .rdp-button_next:focus-visible,
+.route-calendar .rdp-dropdown:focus-visible + .rdp-caption_label {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* Ausgewählte Tage fett, aber nicht größer (Standard ist font-size: large). */
+.route-calendar .rdp-selected,
+.route-calendar .rdp-range_start,
+.route-calendar .rdp-range_end,
+.route-calendar .rdp-range_middle {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+/* Wischen über die Tage darf auf Touch nicht scrollen. */
+.route-calendar .rdp-month_grid {
+  touch-action: none;
+  user-select: none;
+}
+
+.route-calendar .rdp-chevron {
+  fill: currentColor;
 }

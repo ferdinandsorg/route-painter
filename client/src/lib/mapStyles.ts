@@ -28,10 +28,10 @@ export const SATELLITE_STYLE: StyleSpecification = {
 export const MAP_STYLES: Record<MapStyle, string | StyleSpecification> = {
   dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
   positron: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
-  osm: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
   satellite: SATELLITE_STYLE,
 };
 
 export function isDarkMapStyle(mapStyle: MapStyle): boolean {
-  return mapStyle === "dark" || mapStyle === "satellite";
+  // Satellit bekommt die helle Oberfläche; nur die dunkle Karte ist dunkel.
+  return mapStyle === "dark";
 }

@@ -1,4 +1,4 @@
-# Strava Routes Overview
+# Route Painter
 
 Visualisiere deine Strava-Aktivitäten als überlagerte Routen auf einer interaktiven Karte. Häufig gefahrene oder gelaufene Strecken werden dicker dargestellt — so erkennst du auf einen Blick deine Lieblingswege.
 
@@ -16,7 +16,7 @@ Visualisiere deine Strava-Aktivitäten als überlagerte Routen auf einer interak
 
 | Bereich | Technologie |
 |---------|-------------|
-| Backend | Node.js, Express 5, cookie-session |
+| Backend | PHP 8.1+ (ein Skript, verschlüsseltes Login-Cookie) |
 | Frontend | React 19, TypeScript, Vite |
 | Karte | MapLibre GL JS, react-map-gl |
 | UI | Tailwind CSS, shadcn/ui, Radix UI |
@@ -25,8 +25,10 @@ Visualisiere deine Strava-Aktivitäten als überlagerte Routen auf einer interak
 ## Projektstruktur
 
 ```
-strava-routes-overview/
-├── server.js                 # Express API: OAuth, Strava-Proxy, Static-Serving (Prod)
+route-painter/
+├── php/
+│   ├── server.php            # API: OAuth, Strava-Proxy, Login-Cookie
+│   └── .htaccess             # Apache: HTTPS, Routing, Caching
 ├── client/                   # Vite/React Frontend
 │   └── src/
 │       ├── App.tsx           # Haupt-Layout, Auth-State, Filter
@@ -41,14 +43,15 @@ strava-routes-overview/
 │       │   └── mapStyles.ts      # Karten-Basemaps
 │       └── assets/activeicons/   # 39 Line-Icon SVGs aus Figma
 ├── scripts/
-│   ├── check-node.js         # Node ≥ 18.13 Prüfung
+│   ├── check-node.js         # Node ≥ 20.19 Prüfung
 │   └── download-activeicons.mjs  # Icons aus Figma neu laden
 └── .env.example
 ```
 
 ## Voraussetzungen
 
-- **Node.js ≥ 18.13**
+- **Node.js ≥ 20.19** (Frontend-Build mit Vite 8)
+- **PHP ≥ 8.1** mit `curl` und `openssl` (macOS: `brew install php`)
 - Strava API Application ([strava.com/settings/api](https://www.strava.com/settings/api))
 
 ### Strava App einrichten
@@ -61,8 +64,8 @@ strava-routes-overview/
 
 ```bash
 # Repository klonen
-git clone https://github.com/<user>/strava-routes-overview.git
-cd strava-routes-overview
+git clone https://github.com/<user>/route-painter.git
+cd route-painter
 
 # Abhängigkeiten installieren
 npm install
@@ -72,7 +75,7 @@ cd client && npm install && cd ..
 cp .env.example .env
 # STRAVA_CLIENT_ID und STRAVA_CLIENT_SECRET eintragen
 
-# Entwicklung (API :3000 + Vite :5173)
+# Entwicklung (PHP-API :3001 + Vite :5173)
 npm run dev
 ```
 
@@ -83,19 +86,27 @@ npm run dev
 | Befehl | Beschreibung |
 |--------|--------------|
 | `npm run dev` | API + Frontend parallel starten |
-| `npm run dev:server` | Nur Express API |
+| `npm run dev:server` | Nur PHP-API (`php -S`) |
 | `npm run dev:client` | Nur Vite Dev-Server |
 | `npm run build` | Frontend für Produktion bauen |
-| `npm start` | Produktion: API + `client/dist` |
 
-### Produktion
+### Produktion (Webspace mit PHP, z. B. IONOS)
+
+Ein Push auf `main` baut das Frontend und lädt es zusammen mit `php/server.php` und `php/.htaccess` per FTP hoch (`.github/workflows/deploy.yml`, Secrets siehe dort). Von Hand:
 
 ```bash
 npm run build
-NODE_ENV=production npm start
+# Inhalt von client/dist sowie php/server.php und php/.htaccess
+# ins Wurzelverzeichnis der (Sub-)Domain hochladen
 ```
 
-Setze `BASE_URL` und `FRONTEND_URL` auf deine öffentliche Domain. Der Express-Server liefert dann das gebaute Frontend aus.
+Auf dem Server:
+
+- PHP 8.1 oder neuer einstellen, HTTPS aktivieren.
+- Eine `.env` mit `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `BASE_URL` (öffentliche Adresse, z. B. `https://routen.example.de`) und `SESSION_SECRET` anlegen, am besten eine Ebene über dem Webroot. Liegt sie im Webroot, sperrt die `.htaccess` den Zugriff.
+- In den Strava-Einstellungen die Domain als Authorization Callback Domain eintragen.
+
+Die App muss im Wurzelverzeichnis einer Domain oder Subdomain liegen, nicht in einem Unterordner.
 
 ## Umgebungsvariablen
 
@@ -103,10 +114,9 @@ Setze `BASE_URL` und `FRONTEND_URL` auf deine öffentliche Domain. Der Express-S
 |----------|--------------|
 | `STRAVA_CLIENT_ID` | Strava App Client ID |
 | `STRAVA_CLIENT_SECRET` | Strava App Client Secret |
-| `BASE_URL` | OAuth Callback-Basis (z. B. `http://localhost:3000`) |
-| `FRONTEND_URL` | Redirect nach Login (Dev: `http://localhost:5173`) |
-| `SESSION_SECRET` | Session-Verschlüsselung (fest setzen!) |
-| `NODE_ENV` | `production` für Static-Serving |
+| `BASE_URL` | OAuth Callback-Basis (z. B. `http://localhost:3001`) |
+| `FRONTEND_URL` | Redirect nach Login (Dev: `http://localhost:5173`, Prod: weglassen) |
+| `SESSION_SECRET` | Schlüssel für das verschlüsselte Login-Cookie (Pflicht) |
 
 ## Sport-Icons
 

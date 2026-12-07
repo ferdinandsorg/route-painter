@@ -1,30 +1,24 @@
 {
-  "name": "strava-spider-routes",
+  "name": "route-painter",
   "version": "1.0.0",
-  "description": "Strava routes overview with map visualization",
-  "main": "server.js",
+  "description": "Route Painter: your Strava activities painted on a map (React frontend, PHP API)",
   "scripts": {
-    "predev": "node scripts/check-node.js",
+    "predev": "node scripts/check-node.js && php -r 'exit(PHP_VERSION_ID >= 80100 ? 0 : 1);' || (echo '❌ PHP 8.1+ fehlt: brew install php' && exit 1)",
     "prebuild": "node scripts/check-node.js",
     "dev": "concurrently --kill-others-on-fail \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:server": "node server.js",
+    "dev:server": "BASE_URL=http://localhost:3001 php -S 127.0.0.1:3001 php/server.php",
     "dev:client": "npm run dev --prefix client",
     "build": "npm run build --prefix client",
-    "start": "NODE_ENV=production node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
-  "dependencies": {
-    "concurrently": "^9.2.1",
-    "cookie-session": "^2.1.1",
-    "cors": "^2.8.5",
-    "dotenv": "^17.4.2",
-    "express": "^5.1.0"
+  "devDependencies": {
+    "concurrently": "^9.2.1"
   },
   "engines": {
-    "node": ">=18.13.0"
+    "node": ">=20.19.0"
   }
 }

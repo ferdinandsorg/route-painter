@@ -17,6 +17,16 @@ export type MeResponse = {
   authenticated: boolean;
   athlete: Athlete | null;
   athleteName: string | null;
+  athleteAvatar: string | null;
 };
 
-export type MapStyle = "dark" | "positron" | "osm" | "satellite";
+export type MapStyle = "dark" | "positron" | "satellite";
+
+export type AnimationProgress = {
+  drawn: number;
+  total: number;
+  current: Activity | null;
+  animating: boolean;
+  /** Wie weit die bisher gezeichneten Routen vom Hotspot aus reichen (km). */
+  radiusKm: number;
+};

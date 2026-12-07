@@ -1,0 +1,43 @@
+# Apache-Konfiguration für den Webspace (IONOS und ähnliche).
+# Die App muss im Wurzelverzeichnis einer (Sub-)Domain liegen, weil das
+# Frontend /api, /auth usw. absolut aufruft.
+
+Options -Indexes
+DirectoryIndex index.html
+
+# Versteckte Dateien (.env, Deploy-Status) nie ausliefern.
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Immer HTTPS (Login-Cookie ist nur über HTTPS gültig).
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # Server-Routen an PHP.
+  RewriteRule ^(auth|logout|oauth/callback|api/.*)$ server.php [L,QSA]
+
+  # Alles andere, was keine Datei ist (z. B. /datenschutz), zeigt die App.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# Gebaute Dateien tragen einen Hash im Namen: lange cachen.
+# index.html dagegen immer frisch, damit neue Versionen sofort ankommen.
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} =~ m#^/assets/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  <FilesMatch "^index\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>
