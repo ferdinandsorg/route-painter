@@ -4,6 +4,19 @@ export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-sans)"],
+      },
+      fontWeight: {
+        normal: "var(--font-weight-body)",
+        semibold: "var(--font-weight-strong)",
+      },
+      // Kleinste Stufe 13 statt 12 px; kleine Größen mit etwas mehr Luft.
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.125rem", letterSpacing: "0.02em" }],
+        sm: ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "0.015em" }],
+        base: ["1rem", { lineHeight: "1.5rem", letterSpacing: "0.01em" }],
+      },
       colors: {
         border: "var(--border)",
         input: "var(--input)",

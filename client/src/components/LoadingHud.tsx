@@ -70,19 +70,19 @@ export function LoadingHud({
       <>
         {progress.drawn}
         {busy && progress.total > progress.drawn ? (
-          <span className="text-muted-foreground">
-            {" "}
-            / {progress.total}
-          </span>
+          <span className="text-muted-foreground"> / {progress.total}</span>
         ) : null}{" "}
         Routen
       </>
     );
     detail = (
       <>
-        <span className="shrink-0">Umkreis {formatKm(progress.radiusKm)}</span>
+        <span>Umkreis {formatKm(progress.radiusKm)}</span>
         {busy && progress.current ? (
-          <span className="truncate">{progress.current.name}</span>
+          // Eigene Zeile, damit der Name nicht wie ein Teil des Umkreises wirkt.
+          <span className="text-foreground truncate">
+            {progress.current.name}
+          </span>
         ) : null}
       </>
     );
@@ -107,7 +107,7 @@ export function LoadingHud({
             <p className="text-base leading-snug font-semibold tabular-nums">
               {title}
             </p>
-            <p className="text-muted-foreground flex min-w-0 gap-2 text-sm tabular-nums">
+            <p className="text-muted-foreground flex min-w-0 flex-col text-sm tabular-nums">
               {detail}
             </p>
           </div>

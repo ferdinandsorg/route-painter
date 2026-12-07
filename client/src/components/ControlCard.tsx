@@ -75,7 +75,7 @@ function Avatar({ name, src }: { name: string | null; src: string | null }) {
 }
 
 const legalPillClass =
-  "bg-card/80 text-foreground hover:bg-card focus-visible:ring-ring/50 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2";
+  "bg-card/80 text-foreground hover:bg-card focus-visible:ring-ring/50 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2";
 
 const legalLinkClass =
   "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 shrink-0 rounded-sm px-1 text-xs transition-colors outline-none focus-visible:ring-2";
@@ -251,7 +251,7 @@ export function ControlCard({
           </div>
         </div>
         <div className="flex w-full items-center justify-between gap-2">
-          <span className="text-muted-foreground px-1 text-xs">
+          <span className="text-muted-foreground px-1 text-xs [text-shadow:0_0_3px_var(--background),0_0_6px_var(--background)]">
             Im Hintergrund laufen Beispielrouten.
           </span>
           <div className="flex items-center gap-2">
@@ -272,7 +272,7 @@ export function ControlCard({
       <div data-slot="card" className={cn(barClass, "p-1.5")}>
         <Button
           variant="ghost"
-          className="h-10 gap-2.5 px-3 font-medium"
+          className="h-10 gap-2.5 px-3 font-semibold"
           aria-expanded={false}
           aria-label={`Leiste aufklappen: ${formatRange(from, to)}`}
           onClick={() => setCollapsed(false)}
@@ -291,7 +291,7 @@ export function ControlCard({
       data-slot="card"
       className={cn(
         barClass,
-        "flex w-[min(calc(100%-1.5rem),30rem)] flex-wrap items-center gap-2 p-2 md:w-auto md:max-w-[calc(100%-2rem)] md:flex-nowrap",
+        "flex w-[min(calc(100%-1.5rem),30rem)] flex-wrap items-center gap-2 p-2 md:w-auto md:max-w-[calc(100%-2rem)] md:flex-nowrap"
       )}
     >
       <DateRangeField

@@ -13,11 +13,24 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Overused Grotesk (RandomMaerks, OFL 1.1), variabel 300–900; Lizenz in
+   public/fonts/OverusedGrotesk-OFL.txt. */
+@font-face {
+  font-family: "Overused Grotesk";
+  src: url("/fonts/OverusedGrotesk-VF.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Neutrals lean warm (hue 60) toward the Strava-orange anchor instead of the
    old violet tint, so panel, map greys and accent read as one palette. */
 :root {
   color-scheme: light;
   --radius: 0.75rem;
+  --font-sans: "Overused Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-weight-body: 380;
+  --font-weight-strong: 600;
   --background: oklch(0.985 0.004 60);
   --foreground: oklch(0.22 0.012 60);
   --card: oklch(0.995 0.002 60);
@@ -97,6 +110,12 @@
   body {
     @apply bg-background text-foreground antialiased;
     margin: 0;
+    font-family: var(--font-sans);
+    font-weight: var(--font-weight-body);
+    /* Overused Grotesk ist eng gesetzt; ein Hauch Luft, kleine Größen mehr
+       (siehe fontSize in tailwind.config.js). Keine Kursive: nie berechnen. */
+    letter-spacing: 0.01em;
+    font-synthesis: none;
     caret-color: var(--primary);
     scrollbar-color: var(--border) transparent;
   }
@@ -168,8 +187,9 @@
 
 .route-calendar .rdp-weekday {
   color: var(--muted-foreground);
-  font-size: 0.75rem;
-  font-weight: 400;
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-body);
+  letter-spacing: 0.02em;
 }
 
 .route-calendar .rdp-caption_label,

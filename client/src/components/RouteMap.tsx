@@ -133,24 +133,20 @@ function scaleBounds(bounds: Bounds, factor: number): Bounds {
  * Dörfer, Kleinstädte, Ortsteile und Gewässernamen ausblenden.
  */
 const DEMO_HIDDEN_LABEL_LAYERS = [
-  "place_hamlet",
-  "place_suburbs",
-  "place_villages",
-  "place_town",
-  "place_city_dot_z7",
-  "waterway_label",
-  "watername_lake",
+  "label_town",
+  "label_village",
+  "label_other",
+  "label_state",
+  "airport",
+  "waterway_line_label",
+  "water_name_point_label",
+  "water_name_line_label",
 ];
 
 function applyDemoLabels(map: MaplibreMap, demo: boolean) {
   for (const id of DEMO_HIDDEN_LABEL_LAYERS) {
     if (!map.getLayer(id)) continue;
     map.setLayoutProperty(id, "visibility", demo ? "none" : "visible");
-  }
-  // Mittelgroße Städte (Chemnitz, Halle) zeigt der Stil erst ab Zoom 8;
-  // in der weiten Beispielansicht schon früher.
-  if (map.getLayer("place_city_r6")) {
-    map.setLayerZoomRange("place_city_r6", demo ? 6 : 8, 24);
   }
 }
 
@@ -216,7 +212,7 @@ function fitCamera(map: MaplibreMap, bounds: Bounds, duration: number) {
 
 function matchesSport(
   activity: Pick<Activity, "sport_type">,
-  sportFilter: string,
+  sportFilter: string
 ) {
   if (!sportFilter || sportFilter === "all") return true;
   return activity.sport_type.toLowerCase() === sportFilter.toLowerCase();
@@ -228,7 +224,7 @@ function matchesSport(
  */
 function animatedActivities(activities: Activity[], sportFilter: string) {
   const matching = activities.filter((activity) =>
-    matchesSport(activity, sportFilter),
+    matchesSport(activity, sportFilter)
   );
   return matching.length ? matching : activities;
 }
@@ -251,7 +247,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
       demo = false,
       onSportSelect,
     },
-    ref,
+    ref
   ) {
     const mapRef = useRef<MapRef>(null);
     const [popupInfo, setPopupInfo] = useState<PopupInfo | null>(null);
@@ -281,9 +277,9 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
       () =>
         activities.filter(
           (activity) =>
-            Boolean(activity.polyline) && matchesSport(activity, sportFilter),
+            Boolean(activity.polyline) && matchesSport(activity, sportFilter)
         ),
-      [activities, sportFilter],
+      [activities, sportFilter]
     );
 
     // Häufigkeit wächst schon während der Animation mit jeder fertigen
@@ -307,7 +303,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
         accumulatorRef.current = state;
       }
       const byId = new globalThis.Map(
-        filteredActivities.map((a) => [a.id, a] as const),
+        filteredActivities.map((a) => [a.id, a] as const)
       );
       for (const feature of committed) {
         const activity = byId.get(feature.properties.id);
@@ -318,7 +314,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
 
     const committedGeoJSON = useMemo<FeatureCollection>(
       () => ({ type: "FeatureCollection", features: committed }),
-      [committed],
+      [committed]
     );
 
     useImperativeHandle(ref, () => ({
@@ -408,7 +404,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
             ? order.length
             : animatedActivities(
                 latest.current.activities,
-                latest.current.sportFilter,
+                latest.current.sportFilter
               ).length,
           current,
           animating,
@@ -497,7 +493,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
             duration: clamp(
               lookahead - schedule[nextIndex],
               MIN_DRAW_MS,
-              MAX_DRAW_MS,
+              MAX_DRAW_MS
             ),
           });
           nextIndex++;
@@ -536,7 +532,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
               coordinates: sliceRange(
                 route.path,
                 Math.max(0, progress - TAIL_FRACTION),
-                progress,
+                progress
               ),
             },
           });
@@ -571,7 +567,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
           fitCamera(
             map,
             targetBounds,
-            firstFit ? FIRST_CAMERA_MS : CAMERA_MOVE_MS,
+            firstFit ? FIRST_CAMERA_MS : CAMERA_MOVE_MS
           );
           firstFit = false;
           cameraDirty = false;
@@ -590,7 +586,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
           });
           lingerTimeout = window.setTimeout(
             () => getDrawingSource()?.setData(EMPTY_FC),
-            LINGER_MS,
+            LINGER_MS
           );
           if (latest.current.demo && targetBounds && !userMovedRef.current) {
             // Beispielrouten: langsam rauszoomen, Spinne bleibt mittig.
@@ -908,7 +904,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
                           matchesSport(popupInfo, sportFilter) &&
                             sportFilter !== "all"
                             ? "all"
-                            : popupInfo.sport_type.trim(),
+                            : popupInfo.sport_type.trim()
                         );
                       }
                     : undefined
@@ -920,7 +916,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
         </Map>
       </div>
     );
-  },
+  }
 );
 
 export const RouteMap = memo(RouteMapInner);

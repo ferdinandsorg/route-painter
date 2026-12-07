@@ -1,4 +1,4 @@
-import { LegalPage, Section } from "@/components/LegalPage";
+import { LegalPage, legalLinkClass, Section } from "@/components/LegalPage";
 import { Icon } from "@/components/ui/icon";
 
 /**
@@ -19,7 +19,9 @@ export function PrivacyPage() {
           <br />
           04177 Leipzig
           <br />
-          talk@ferdinands.org
+          <a href="mailto:talk@ferdinands.org" className={legalLinkClass}>
+            talk@ferdinands.org
+          </a>
         </p>
       </Section>
 
@@ -78,9 +80,9 @@ export function PrivacyPage() {
 
       <Section title="Kartendienste">
         <p>
-          Die Kartenbilder lädt dein Browser direkt von CARTO (helle und dunkle
-          Karte) und Esri (Satellit). Dabei erhalten diese Anbieter wie bei
-          jedem Abruf einer Webseite deine IP-Adresse, aber keine
+          Die Kartenbilder lädt dein Browser direkt von OpenFreeMap (helle und
+          dunkle Karte) und Esri (Satellit). Dabei erhalten diese Anbieter wie
+          bei jedem Abruf einer Webseite deine IP-Adresse, aber keine
           Aktivitätsdaten.
         </p>
       </Section>
@@ -108,8 +110,11 @@ export function PrivacyPage() {
           der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie auf
           Beschwerde bei einer Datenschutz-Aufsichtsbehörde. Da die App keine
           Daten speichert, genügt es in der Regel, dich abzumelden und den
-          Zugriff bei Strava zu widerrufen. Bei Fragen schreib an
-          talk@ferdinands.org.
+          Zugriff bei Strava zu widerrufen. Bei Fragen schreib an{" "}
+          <a href="mailto:talk@ferdinands.org" className={legalLinkClass}>
+            talk@ferdinands.org
+          </a>
+          .
         </p>
       </Section>
 

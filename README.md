@@ -114,7 +114,7 @@ Die App muss im Wurzelverzeichnis einer Domain oder Subdomain liegen, nicht in e
 |----------|--------------|
 | `STRAVA_CLIENT_ID` | Strava App Client ID |
 | `STRAVA_CLIENT_SECRET` | Strava App Client Secret |
-| `BASE_URL` | OAuth Callback-Basis (z. B. `http://localhost:3001`) |
+| `BASE_URL` | OAuth Callback-Basis (Dev: `http://localhost:5173`, läuft über den Vite-Proxy) |
 | `FRONTEND_URL` | Redirect nach Login (Dev: `http://localhost:5173`, Prod: weglassen) |
 | `SESSION_SECRET` | Schlüssel für das verschlüsselte Login-Cookie (Pflicht) |
 
