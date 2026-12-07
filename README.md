@@ -92,7 +92,7 @@ npm run dev
 
 ### Produktion (Webspace mit PHP, z. B. IONOS)
 
-Ein Push auf `main` baut das Frontend und lädt es zusammen mit `php/server.php` und `php/.htaccess` per FTP hoch (`.github/workflows/deploy.yml`, Secrets siehe dort). Von Hand:
+Ein Push auf `main` baut das Frontend und lädt es zusammen mit `php/server.php` und `php/.htaccess` per SFTP hoch (`.github/workflows/deploy.yml`, Secrets siehe dort). Von Hand:
 
 ```bash
 npm run build
