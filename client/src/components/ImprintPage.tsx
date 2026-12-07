@@ -1,4 +1,5 @@
-import { LegalPage, Section, legalLinkClass } from "@/components/LegalPage";
+import { LegalPage, Section } from "@/components/LegalPage";
+import { ProtectedEmail } from "@/components/ProtectedEmail";
 
 /** Impressum nach § 5 DDG. */
 export function ImprintPage() {
@@ -16,10 +17,7 @@ export function ImprintPage() {
 
       <Section title="Kontakt">
         <p>
-          E-Mail:{" "}
-          <a href="mailto:talk@ferdinands.org" className={legalLinkClass}>
-            talk@ferdinands.org
-          </a>
+          E-Mail: <ProtectedEmail />
         </p>
       </Section>
 

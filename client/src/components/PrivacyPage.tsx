@@ -1,4 +1,5 @@
-import { LegalPage, legalLinkClass, Section } from "@/components/LegalPage";
+import { LegalPage, Section } from "@/components/LegalPage";
+import { ProtectedEmail } from "@/components/ProtectedEmail";
 import { Icon } from "@/components/ui/icon";
 
 /**
@@ -19,9 +20,7 @@ export function PrivacyPage() {
           <br />
           04177 Leipzig
           <br />
-          <a href="mailto:talk@ferdinands.org" className={legalLinkClass}>
-            talk@ferdinands.org
-          </a>
+          <ProtectedEmail />
         </p>
       </Section>
 
@@ -111,10 +110,7 @@ export function PrivacyPage() {
           Beschwerde bei einer Datenschutz-Aufsichtsbehörde. Da die App keine
           Daten speichert, genügt es in der Regel, dich abzumelden und den
           Zugriff bei Strava zu widerrufen. Bei Fragen schreib an{" "}
-          <a href="mailto:talk@ferdinands.org" className={legalLinkClass}>
-            talk@ferdinands.org
-          </a>
-          .
+          <ProtectedEmail />.
         </p>
       </Section>
 
