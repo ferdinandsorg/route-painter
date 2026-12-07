@@ -63,6 +63,10 @@ type RouteMapProps = {
   sportFilter: string;
   mapStyle: MapStyle;
   onProgress: (progress: AnimationProgress) => void;
+  /** Beispielrouten ohne Login: kein Popup, kein Link zu Strava. */
+  demo?: boolean;
+  /** Klick auf die Sportart im Popup: nach dieser Sportart filtern. */
+  onSportSelect?: (sport: string) => void;
 };
 
 export type RouteMapHandle = {
@@ -104,6 +108,51 @@ const CAMERA_MIN_GAP_MS = 600;
 const CAMERA_MOVE_MS = 1000;
 const FIRST_CAMERA_MS = 1400;
 const FINAL_FIT_MS = 1200;
+/**
+ * Beispielansicht: nach der Animation so weit rauszoomen, dass die Spinne
+ * gut die Hälfte des Bildes füllt und rundum Umland zu sehen ist.
+ */
+const DEMO_OUTRO_SCALE = 1.4;
+const DEMO_OUTRO_MS = 2600;
+
+/** `bounds` um die eigene Mitte um `factor` vergrößert. */
+function scaleBounds(bounds: Bounds, factor: number): Bounds {
+  const [[west, south], [east, north]] = bounds;
+  const cx = (west + east) / 2;
+  const cy = (south + north) / 2;
+  const dx = ((east - west) / 2) * factor;
+  const dy = ((north - south) / 2) * factor;
+  return [
+    [cx - dx, cy - dy],
+    [cx + dx, cy + dy],
+  ];
+}
+
+/*
+ * Ohne Login nur große Städte beschriften (Leipzig, Chemnitz, Berlin …):
+ * Dörfer, Kleinstädte, Ortsteile und Gewässernamen ausblenden.
+ */
+const DEMO_HIDDEN_LABEL_LAYERS = [
+  "place_hamlet",
+  "place_suburbs",
+  "place_villages",
+  "place_town",
+  "place_city_dot_z7",
+  "waterway_label",
+  "watername_lake",
+];
+
+function applyDemoLabels(map: MaplibreMap, demo: boolean) {
+  for (const id of DEMO_HIDDEN_LABEL_LAYERS) {
+    if (!map.getLayer(id)) continue;
+    map.setLayoutProperty(id, "visibility", demo ? "none" : "visible");
+  }
+  // Mittelgroße Städte (Chemnitz, Halle) zeigt der Stil erst ab Zoom 8;
+  // in der weiten Beispielansicht schon früher.
+  if (map.getLayer("place_city_r6")) {
+    map.setLayerZoomRange("place_city_r6", demo ? 6 : 8, 24);
+  }
+}
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -146,7 +195,10 @@ function fitCamera(map: MaplibreMap, bounds: Bounds, duration: number) {
   });
 }
 
-function matchesSport(activity: Activity, sportFilter: string) {
+function matchesSport(
+  activity: Pick<Activity, "sport_type">,
+  sportFilter: string,
+) {
   if (!sportFilter || sportFilter === "all") return true;
   return activity.sport_type.toLowerCase() === sportFilter.toLowerCase();
 }
@@ -157,18 +209,14 @@ function matchesSport(activity: Activity, sportFilter: string) {
  */
 function animatedActivities(activities: Activity[], sportFilter: string) {
   const matching = activities.filter((activity) =>
-    matchesSport(activity, sportFilter)
+    matchesSport(activity, sportFilter),
   );
   return matching.length ? matching : activities;
 }
 
 function sportFilterExpression(sportFilter: string) {
   if (!sportFilter || sportFilter === "all") return ["literal", true];
-  return [
-    "==",
-    ["downcase", ["get", "sport_type"]],
-    sportFilter.toLowerCase(),
-  ];
+  return ["==", ["downcase", ["get", "sport_type"]], sportFilter.toLowerCase()];
 }
 
 const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
@@ -181,8 +229,10 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
       sportFilter,
       mapStyle,
       onProgress,
+      demo = false,
+      onSportSelect,
     },
-    ref
+    ref,
   ) {
     const mapRef = useRef<MapRef>(null);
     const [popupInfo, setPopupInfo] = useState<PopupInfo | null>(null);
@@ -191,10 +241,17 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
       Feature<LineString, RouteProperties>[]
     >([]);
     const [animationDone, setAnimationDone] = useState(false);
+    const [mapReady, setMapReady] = useState(false);
 
     // Aktuelle Props für die rAF-Schleife, ohne sie neu zu starten.
-    const latest = useRef({ activities, loadingData, onProgress, sportFilter });
-    latest.current = { activities, loadingData, onProgress, sportFilter };
+    const latest = useRef({
+      activities,
+      loadingData,
+      onProgress,
+      sportFilter,
+      demo,
+    });
+    latest.current = { activities, loadingData, onProgress, sportFilter, demo };
 
     const userMovedRef = useRef(false);
     const skipHandlerRef = useRef<(() => void) | null>(null);
@@ -205,9 +262,9 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
       () =>
         activities.filter(
           (activity) =>
-            Boolean(activity.polyline) && matchesSport(activity, sportFilter)
+            Boolean(activity.polyline) && matchesSport(activity, sportFilter),
         ),
-      [activities, sportFilter]
+      [activities, sportFilter],
     );
 
     // Häufigkeit wächst schon während der Animation mit jeder fertigen
@@ -231,7 +288,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
         accumulatorRef.current = state;
       }
       const byId = new globalThis.Map(
-        filteredActivities.map((a) => [a.id, a] as const)
+        filteredActivities.map((a) => [a.id, a] as const),
       );
       for (const feature of committed) {
         const activity = byId.get(feature.properties.id);
@@ -242,7 +299,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
 
     const committedGeoJSON = useMemo<FeatureCollection>(
       () => ({ type: "FeatureCollection", features: committed }),
-      [committed]
+      [committed],
     );
 
     useImperativeHandle(ref, () => ({
@@ -306,13 +363,11 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
 
       const getDrawingSource = () =>
         mapRef.current?.getMap().getSource("route-drawing") as
-          | GeoJSONSource
-          | undefined;
+          GeoJSONSource | undefined;
 
       const getTailSource = () =>
         mapRef.current?.getMap().getSource("route-tail") as
-          | GeoJSONSource
-          | undefined;
+          GeoJSONSource | undefined;
 
       const flush = () => {
         if (!finished.length) return;
@@ -334,7 +389,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
             ? order.length
             : animatedActivities(
                 latest.current.activities,
-                latest.current.sportFilter
+                latest.current.sportFilter,
               ).length,
           current,
           animating,
@@ -420,7 +475,11 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
           active.push({
             path,
             start: now,
-            duration: clamp(lookahead - schedule[nextIndex], MIN_DRAW_MS, MAX_DRAW_MS),
+            duration: clamp(
+              lookahead - schedule[nextIndex],
+              MIN_DRAW_MS,
+              MAX_DRAW_MS,
+            ),
           });
           nextIndex++;
           extendBounds(path);
@@ -458,7 +517,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
               coordinates: sliceRange(
                 route.path,
                 Math.max(0, progress - TAIL_FRACTION),
-                progress
+                progress,
               ),
             },
           });
@@ -478,7 +537,10 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
           type: "FeatureCollection",
           features: [...lingering.map((entry) => entry.feature), ...lines],
         });
-        getTailSource()?.setData({ type: "FeatureCollection", features: tails });
+        getTailSource()?.setData({
+          type: "FeatureCollection",
+          features: tails,
+        });
 
         // Ausschnitt wächst mit – nur nach außen.
         if (
@@ -487,7 +549,11 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
           !userMovedRef.current &&
           now - lastCamera >= CAMERA_MIN_GAP_MS
         ) {
-          fitCamera(map, targetBounds, firstFit ? FIRST_CAMERA_MS : CAMERA_MOVE_MS);
+          fitCamera(
+            map,
+            targetBounds,
+            firstFit ? FIRST_CAMERA_MS : CAMERA_MOVE_MS,
+          );
           firstFit = false;
           cameraDirty = false;
           lastCamera = now;
@@ -505,9 +571,16 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
           });
           lingerTimeout = window.setTimeout(
             () => getDrawingSource()?.setData(EMPTY_FC),
-            LINGER_MS
+            LINGER_MS,
           );
-          if (cameraDirty && targetBounds && !userMovedRef.current) {
+          if (latest.current.demo && targetBounds && !userMovedRef.current) {
+            // Beispielrouten: langsam rauszoomen, Spinne bleibt mittig.
+            map.fitBounds(scaleBounds(targetBounds, DEMO_OUTRO_SCALE), {
+              padding: cameraPadding(),
+              duration: DEMO_OUTRO_MS,
+              essential: false, // reduzierte Bewegung: springt direkt
+            });
+          } else if (cameraDirty && targetBounds && !userMovedRef.current) {
             fitCamera(map, targetBounds, FINAL_FIT_MS);
           }
           report(false);
@@ -545,6 +618,21 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
       skipHandlerRef.current?.();
     }, [skipToken]);
 
+    // Beschriftung je nach Modus, auch nach jedem Wechsel des Kartenstils.
+    useEffect(() => {
+      const map = mapRef.current?.getMap();
+      if (!map) return;
+      const apply = () => applyDemoLabels(map, demo);
+      if (map.isStyleLoaded()) apply();
+      // styledata kommt teils, bevor die Ebenen da sind; idle danach sicher.
+      map.on("styledata", apply);
+      map.on("idle", apply);
+      return () => {
+        map.off("styledata", apply);
+        map.off("idle", apply);
+      };
+    }, [demo, mapStyle, mapReady]);
+
     // Sportfilter nach der Animation: Ausschnitt an gefilterte Routen anpassen.
     useEffect(() => {
       if (!animationDone) return;
@@ -561,6 +649,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
     }, [sportFilter]);
 
     function handleMapClick(event: MapLayerMouseEvent) {
+      if (demo) return;
       const feature = event.features?.[0];
       if (!feature?.properties) {
         setPopupInfo(null);
@@ -596,6 +685,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
           cursor={cursor}
           attributionControl={false}
           onLoad={(event) => {
+            setMapReady(true);
             // Attribution startet eingeklappt (i), damit sie nicht unter
             // der Ladeanzeige liegt; ein Klick klappt sie auf.
             event.target
@@ -606,7 +696,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
           interactiveLayerIds={["routes-hit"]}
           onClick={handleMapClick}
           onMouseEnter={(event) => {
-            if (event.features?.length) setCursor("pointer");
+            if (!demo && event.features?.length) setCursor("pointer");
           }}
           onMouseLeave={() => setCursor("")}
         >
@@ -656,11 +746,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
                   [
                     "max",
                     ROUTE_MIN_LINE_WIDTH,
-                    [
-                      "min",
-                      ROUTE_MAX_LINE_WIDTH,
-                      ["max", 1, ["get", "count"]],
-                    ],
+                    ["min", ROUTE_MAX_LINE_WIDTH, ["max", 1, ["get", "count"]]],
                   ],
                   14,
                   [
@@ -726,12 +812,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
           </Source>
 
           {/* Leuchtender Schweif an der Spitze (Verlauf entlang der Linie) */}
-          <Source
-            id="route-tail"
-            type="geojson"
-            data={EMPTY_FC}
-            lineMetrics
-          >
+          <Source id="route-tail" type="geojson" data={EMPTY_FC} lineMetrics>
             <Layer
               id="tail-glow"
               type="line"
@@ -797,6 +878,22 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
             >
               <RoutePopupCard
                 activity={popupInfo}
+                sportActive={
+                  matchesSport(popupInfo, sportFilter) && sportFilter !== "all"
+                }
+                onSportClick={
+                  onSportSelect
+                    ? () => {
+                        setPopupInfo(null);
+                        onSportSelect(
+                          matchesSport(popupInfo, sportFilter) &&
+                            sportFilter !== "all"
+                            ? "all"
+                            : popupInfo.sport_type.trim(),
+                        );
+                      }
+                    : undefined
+                }
                 onClose={() => setPopupInfo(null)}
               />
             </Popup>
@@ -804,7 +901,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
         </Map>
       </div>
     );
-  }
+  },
 );
 
 export const RouteMap = memo(RouteMapInner);

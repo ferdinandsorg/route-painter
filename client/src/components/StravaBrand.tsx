@@ -30,14 +30,14 @@ export function ConnectWithStrava() {
   return (
     <a
       href="/auth"
-      className="focus-visible:ring-ring/50 block shrink-0 rounded-md outline-none focus-visible:ring-2"
+      className="focus-visible:ring-ring/50 block shrink-0 rounded-md transition-opacity outline-none hover:opacity-90 focus-visible:ring-2 active:opacity-80 motion-reduce:transition-none"
     >
-      {/* 48 px hoch laut Vorgabe, nicht skaliert oder umgefärbt */}
+      {/* Unverändert, nur proportional auf die Höhe der übrigen Felder */}
       <img
         src={CONNECT_BUTTON}
         alt="Connect with Strava"
-        height={48}
-        className="block h-12 w-auto"
+        height={40}
+        className="block h-10 w-auto"
         onError={() => setMissing(true)}
       />
     </a>

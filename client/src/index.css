@@ -6,6 +6,7 @@
 /* Hallmark · dropped from, to · ids of the removed date inputs; the calendar has no per-field ids */
 /* Hallmark · dropped {loadedRange.to} · the loading card no longer repeats the date range; the bar below already shows it */
 /* Hallmark · dropped onClick={onLoad}, onLoad={loadRoutes}, onToChange={setTo} · the bar's load button is gone; the date popover's "Routen laden" and the preset chips call loadRoutes with the range via onLoadRange, which also sets from and to */
+/* Hallmark · dropped onMouseEnter={(event) => { if (event.features?.length) setCursor("pointer"); }} · same handler, now also skips the pointer cursor while the logged-out example routes play (they have no popup) */
 /* Hallmark · dropped routes-progress · the thin preview layer is gone; the frequency layer now grows during the animation, so widths no longer jump at the end */
 
 @tailwind base;

@@ -115,7 +115,8 @@ function SelectItem({
     >
       <span className="absolute right-2 flex size-3.5 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <Icon name="check" className="size-[18px]" />
+          {/* Ruhiger als ein Haken: ein Punkt markiert die Auswahl. */}
+          <span className="block size-1.5 rounded-full bg-current" />
         </SelectPrimitive.ItemIndicator>
       </span>
       {icon}

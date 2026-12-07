@@ -9,6 +9,7 @@ import {
   fetchMe,
   logout,
 } from "@/lib/api";
+import { DEMO_ACTIVITIES } from "@/lib/demoRoutes";
 import { isDarkMapStyle } from "@/lib/mapStyles";
 import type { Activity, AnimationProgress, MapStyle } from "@/types";
 
@@ -43,6 +44,9 @@ function App() {
   const initial = useMemo(() => readUrlState(defaults), [defaults]);
 
   const [authenticated, setAuthenticated] = useState(false);
+  // Erst nach der Antwort von /api/me wissen wir, ob die Beispielrouten
+  // laufen sollen; sonst blitzen sie vor dem echten Laden kurz auf.
+  const [authChecked, setAuthChecked] = useState(false);
   const [athleteName, setAthleteName] = useState<string | null>(null);
   const [athleteAvatar, setAthleteAvatar] = useState<string | null>(null);
   const [from, setFrom] = useState(initial.from);
@@ -72,63 +76,70 @@ function App() {
   }, [activities]);
   const sportOptions = useMemo(
     () => Object.keys(sportCounts).sort(),
-    [sportCounts]
+    [sportCounts],
   );
 
   // Optional mit Zeitraum: Schnellwahl-Chips laden sofort, bevor der neue
   // State von from/to hier angekommen ist.
-  const loadRoutes = useCallback(async (range?: { from: string; to: string }) => {
-    const { from: rangeFrom, to: rangeTo } = range ?? { from, to };
-    if (!rangeFrom || !rangeTo || rangeFrom > rangeTo) {
-      setLoadError("Bitte wähle einen gültigen Zeitraum.");
-      return;
-    }
-
-    setLoadError(null);
-
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    setActivities([]);
-    setDataProgress(0);
-    setAnimProgress(IDLE_PROGRESS);
-    setLoadId((id) => id + 1);
-    setLoading(true);
-
-    try {
-      const seen = new Set<number>();
-      for await (const page of fetchActivityPages(rangeFrom, rangeTo, controller.signal)) {
-        const fresh = page.activities.filter((activity) => {
-          if (seen.has(activity.id)) return false;
-          seen.add(activity.id);
-          return true;
-        });
-        if (fresh.length) setActivities((prev) => prev.concat(fresh));
-        setDataProgress(page.progress);
-      }
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      if (error instanceof Error && error.message === "not_authenticated") {
-        // Das Bedienfeld zeigt danach wieder den Login.
-        setAuthenticated(false);
+  const loadRoutes = useCallback(
+    async (range?: { from: string; to: string }) => {
+      const { from: rangeFrom, to: rangeTo } = range ?? { from, to };
+      if (!rangeFrom || !rangeTo || rangeFrom > rangeTo) {
+        setLoadError("Bitte wähle einen gültigen Zeitraum.");
         return;
       }
-      if (error instanceof Error && error.message === "rate_limited") {
-        setLoadError(
-          "Strava-Limit erreicht. In ein paar Minuten erneut versuchen."
-        );
-        return;
+
+      setLoadError(null);
+
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      setActivities([]);
+      setDataProgress(0);
+      setAnimProgress(IDLE_PROGRESS);
+      setLoadId((id) => id + 1);
+      setLoading(true);
+
+      try {
+        const seen = new Set<number>();
+        for await (const page of fetchActivityPages(
+          rangeFrom,
+          rangeTo,
+          controller.signal,
+        )) {
+          const fresh = page.activities.filter((activity) => {
+            if (seen.has(activity.id)) return false;
+            seen.add(activity.id);
+            return true;
+          });
+          if (fresh.length) setActivities((prev) => prev.concat(fresh));
+          setDataProgress(page.progress);
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (error instanceof Error && error.message === "not_authenticated") {
+          // Das Bedienfeld zeigt danach wieder den Login.
+          setAuthenticated(false);
+          return;
+        }
+        if (error instanceof Error && error.message === "rate_limited") {
+          setLoadError(
+            "Strava-Limit erreicht. In ein paar Minuten erneut versuchen.",
+          );
+          return;
+        }
+        console.error(error);
+        setLoadError("Strava hat nicht geantwortet. Details in der Konsole.");
+      } finally {
+        if (abortRef.current === controller) {
+          setLoading(false);
+          abortRef.current = null;
+        }
       }
-      console.error(error);
-      setLoadError("Strava hat nicht geantwortet. Details in der Konsole.");
-    } finally {
-      if (abortRef.current === controller) {
-        setLoading(false);
-        abortRef.current = null;
-      }
-    }
-  }, [from, to]);
+    },
+    [from, to],
+  );
 
   useEffect(() => {
     fetchMe()
@@ -137,8 +148,20 @@ function App() {
         setAthleteName(me.athleteName);
         setAthleteAvatar(me.athleteAvatar ?? null);
       })
-      .catch(console.error);
+      .catch(console.error)
+      .finally(() => setAuthChecked(true));
   }, []);
+
+  // Ohne Login zeichnet die Karte Beispielrouten, damit man sofort sieht,
+  // was nach dem Verbinden passiert.
+  const demo = authChecked && !authenticated;
+  useEffect(() => {
+    if (!demo) return;
+    abortRef.current?.abort();
+    setActivities(DEMO_ACTIVITIES);
+    setLoading(false);
+    setLoadId((id) => id + 1);
+  }, [demo]);
 
   // Nur einmal nach dem Login automatisch laden — nicht bei jeder
   // Datumsänderung (vorher löste jede Eingabe einen Strava-Request aus).
@@ -170,7 +193,7 @@ function App() {
     window.history.replaceState(
       null,
       "",
-      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
     );
   }, [from, to, sport, mapStyle]);
 
@@ -196,7 +219,8 @@ function App() {
     const previous = {
       card: cardEl instanceof HTMLElement ? cardEl.style.visibility : "",
       fab: fabEl instanceof HTMLElement ? fabEl.style.visibility : "",
-      controls: controls instanceof HTMLElement ? controls.style.visibility : "",
+      controls:
+        controls instanceof HTMLElement ? controls.style.visibility : "",
     };
 
     if (cardEl instanceof HTMLElement) cardEl.style.visibility = "hidden";
@@ -236,7 +260,9 @@ function App() {
         loadId={loadId}
         loadingData={loading}
         skipToken={skipToken}
-        sportFilter={sport}
+        sportFilter={demo ? "all" : sport}
+        demo={demo}
+        onSportSelect={setSport}
         mapStyle={mapStyle}
         onProgress={setAnimProgress}
       />

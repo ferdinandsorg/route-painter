@@ -11,11 +11,12 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // API-Server lokal auf 3001 (3000 ist oft schon von anderen Projekten belegt)
     proxy: {
-      "/api": "http://localhost:3000",
-      "/auth": "http://localhost:3000",
-      "/oauth": "http://localhost:3000",
-      "/logout": "http://localhost:3000",
+      "/api": "http://localhost:3001",
+      "/auth": "http://localhost:3001",
+      "/oauth": "http://localhost:3001",
+      "/logout": "http://localhost:3001",
     },
   },
 });

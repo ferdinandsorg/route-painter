@@ -154,7 +154,7 @@ function AccountMenu({
             Logout
           </Button>
           <div className="border-border mt-3 flex items-center justify-between gap-3 border-t pt-3">
-            <PoweredByStrava dark={dark} />
+            <PoweredByStrava dark={dark} className="h-3" />
             <a href="/datenschutz" className={legalLinkClass}>
               Datenschutz
             </a>
@@ -222,14 +222,30 @@ export function ControlCard({
     "bg-card text-card-foreground border-border fixed bottom-3 left-1/2 z-[1000] -translate-x-1/2 rounded-2xl border shadow-[0_2px_8px_var(--map-ctrl-shadow)] md:bottom-4";
 
   if (!authenticated) {
+    // Leere Karte: ein Satz, ein Knopf. Datenschutz steht leise unter der
+    // Karte, damit die Box selbst ruhig bleibt.
     return (
-      <div
-        data-slot="card"
-        className={cn(barClass, "flex items-center gap-2 p-2")}
-      >
-        <ConnectWithStrava />
-        {mapStyleSelect}
-        <a href="/datenschutz" className={legalLinkClass}>
+      <div className="fixed bottom-3 left-1/2 z-[1000] flex w-[min(calc(100%-1.5rem),34rem)] -translate-x-1/2 flex-col items-center gap-2 md:bottom-4">
+        <div
+          data-slot="card"
+          className="bg-card text-card-foreground border-border flex w-full flex-col gap-4 rounded-2xl border p-4 shadow-[0_2px_8px_var(--map-ctrl-shadow)] sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:pl-5"
+        >
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h1 className="text-lg leading-snug font-semibold text-balance">
+              Deine Routen auf einer Karte
+            </h1>
+            <p className="text-muted-foreground text-sm">
+              Verbinde Strava und wähle einen Zeitraum.
+            </p>
+          </div>
+          <div className="shrink-0">
+            <ConnectWithStrava />
+          </div>
+        </div>
+        <a
+          href="/datenschutz"
+          className="bg-card/80 text-foreground hover:bg-card focus-visible:ring-ring/50 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
+        >
           Datenschutz
         </a>
       </div>

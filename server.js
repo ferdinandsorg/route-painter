@@ -4,7 +4,7 @@
  * Env Variablen (in .env Datei, siehe .env.example):
  *  - STRAVA_CLIENT_ID
  *  - STRAVA_CLIENT_SECRET
- *  - BASE_URL=http://localhost:3000          (OAuth callback, muss in Strava-App eingetragen sein)
+ *  - BASE_URL=http://localhost:3001          (OAuth callback, muss in Strava-App eingetragen sein)
  *  - FRONTEND_URL=http://localhost:5173      (Redirect nach Login; Prod: gleiche URL wie BASE_URL)
  *  - SESSION_SECRET=...                      (fest setzen, sonst werden Sessions bei Neustart ungültig)
  *  - NODE_ENV=production                     (serviert gebautes Frontend aus client/dist)

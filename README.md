@@ -72,7 +72,7 @@ cd client && npm install && cd ..
 cp .env.example .env
 # STRAVA_CLIENT_ID und STRAVA_CLIENT_SECRET eintragen
 
-# Entwicklung (API :3000 + Vite :5173)
+# Entwicklung (API :3001 + Vite :5173)
 npm run dev
 ```
 
@@ -103,7 +103,7 @@ Setze `BASE_URL` und `FRONTEND_URL` auf deine öffentliche Domain. Der Express-S
 |----------|--------------|
 | `STRAVA_CLIENT_ID` | Strava App Client ID |
 | `STRAVA_CLIENT_SECRET` | Strava App Client Secret |
-| `BASE_URL` | OAuth Callback-Basis (z. B. `http://localhost:3000`) |
+| `BASE_URL` | OAuth Callback-Basis (z. B. `http://localhost:3001`) |
 | `FRONTEND_URL` | Redirect nach Login (Dev: `http://localhost:5173`) |
 | `SESSION_SECRET` | Session-Verschlüsselung (fest setzen!) |
 | `NODE_ENV` | `production` für Static-Serving |
