@@ -74,6 +74,9 @@ function Avatar({ name, src }: { name: string | null; src: string | null }) {
   );
 }
 
+const legalPillClass =
+  "bg-card/80 text-foreground hover:bg-card focus-visible:ring-ring/50 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2";
+
 const legalLinkClass =
   "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 shrink-0 rounded-sm px-1 text-xs transition-colors outline-none focus-visible:ring-2";
 
@@ -155,9 +158,14 @@ function AccountMenu({
           </Button>
           <div className="border-border mt-3 flex items-center justify-between gap-3 border-t pt-3">
             <PoweredByStrava dark={dark} className="h-3" />
-            <a href="/datenschutz" className={legalLinkClass}>
-              Datenschutz
-            </a>
+            <div className="flex items-center gap-1">
+              <a href="/impressum" className={legalLinkClass}>
+                Impressum
+              </a>
+              <a href="/datenschutz" className={legalLinkClass}>
+                Datenschutz
+              </a>
+            </div>
           </div>
         </div>
       ) : null}
@@ -222,8 +230,8 @@ export function ControlCard({
     "bg-card text-card-foreground border-border fixed bottom-3 left-1/2 z-[1000] -translate-x-1/2 rounded-2xl border shadow-[0_2px_8px_var(--map-ctrl-shadow)] md:bottom-4";
 
   if (!authenticated) {
-    // Leere Karte: ein Satz, ein Knopf. Datenschutz steht leise unter der
-    // Karte, damit die Box selbst ruhig bleibt.
+    // Leere Karte: ein Satz, ein Knopf. Unter der Box stehen leise der Hinweis auf
+    // die Beispielrouten und rechts Impressum und Datenschutz.
     return (
       <div className="fixed bottom-3 left-1/2 z-[1000] flex w-[min(calc(100%-1.5rem),34rem)] -translate-x-1/2 flex-col items-center gap-2 md:bottom-4">
         <div
@@ -242,12 +250,19 @@ export function ControlCard({
             <ConnectWithStrava />
           </div>
         </div>
-        <a
-          href="/datenschutz"
-          className="bg-card/80 text-foreground hover:bg-card focus-visible:ring-ring/50 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
-        >
-          Datenschutz
-        </a>
+        <div className="flex w-full items-center justify-between gap-2">
+          <span className="text-muted-foreground px-1 text-xs">
+            Im Hintergrund laufen Beispielrouten.
+          </span>
+          <div className="flex items-center gap-2">
+            <a href="/impressum" className={legalPillClass}>
+              Impressum
+            </a>
+            <a href="/datenschutz" className={legalPillClass}>
+              Datenschutz
+            </a>
+          </div>
+        </div>
       </div>
     );
   }
@@ -276,7 +291,7 @@ export function ControlCard({
       data-slot="card"
       className={cn(
         barClass,
-        "flex w-[min(calc(100%-1.5rem),30rem)] flex-wrap items-center gap-2 p-2 md:w-auto md:max-w-[calc(100%-2rem)] md:flex-nowrap"
+        "flex w-[min(calc(100%-1.5rem),30rem)] flex-wrap items-center gap-2 p-2 md:w-auto md:max-w-[calc(100%-2rem)] md:flex-nowrap",
       )}
     >
       <DateRangeField
@@ -338,7 +353,10 @@ export function ControlCard({
 
         {mapStyleSelect}
 
-        <span className="bg-border hidden h-6 w-px md:block" aria-hidden="true" />
+        <span
+          className="bg-border hidden h-6 w-px md:block"
+          aria-hidden="true"
+        />
 
         <Button
           data-slot="save-fab"
@@ -357,7 +375,6 @@ export function ControlCard({
           dark={isDarkMapStyle(mapStyle)}
           onLogout={onLogout}
         />
-
       </div>
     </div>
   );

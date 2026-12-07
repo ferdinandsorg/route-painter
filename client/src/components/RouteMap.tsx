@@ -168,6 +168,25 @@ function cameraPadding() {
 }
 
 /**
+ * Für den Auszoom der Beispielrouten: mittig zwischen Fensteroberkante und
+ * Oberkante der Box, nicht mittig im ganzen Fenster.
+ */
+function outroPadding() {
+  const card = document.querySelector("[data-slot='card']");
+  const cardTop =
+    card instanceof HTMLElement
+      ? card.getBoundingClientRect().top
+      : window.innerHeight - 160;
+  const gap = 24;
+  return {
+    top: gap,
+    left: 60,
+    right: 60,
+    bottom: Math.max(gap, window.innerHeight - cardTop + gap),
+  };
+}
+
+/**
  * Startzeitpunkte (ms) für Routen, die nach Reichweite sortiert sind: halb
  * nach Rang, halb nach log. Entfernung – so wächst der Umkreis gleichmäßig
  * in Zoomstufen, und die vielen nahen Routen bekommen trotzdem Zeit.
@@ -576,7 +595,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
           if (latest.current.demo && targetBounds && !userMovedRef.current) {
             // Beispielrouten: langsam rauszoomen, Spinne bleibt mittig.
             map.fitBounds(scaleBounds(targetBounds, DEMO_OUTRO_SCALE), {
-              padding: cameraPadding(),
+              padding: outroPadding(),
               duration: DEMO_OUTRO_MS,
               essential: false, // reduzierte Bewegung: springt direkt
             });

@@ -192,9 +192,16 @@ function App() {
   // Ansicht in die URL schreiben, damit sie teil- und neu ladbar ist.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    params.set("from", from);
-    params.set("to", to);
-    if (sport === "all") params.delete("sport");
+    // Ohne Login laufen nur Beispielrouten: Zeitraum und Sportart gehören
+    // dann nicht in die Adresse.
+    if (authenticated) {
+      params.set("from", from);
+      params.set("to", to);
+    } else {
+      params.delete("from");
+      params.delete("to");
+    }
+    if (sport === "all" || !authenticated) params.delete("sport");
     else params.set("sport", sport);
     if (styleChosen.current) params.set("style", mapStyle);
     else params.delete("style");
@@ -204,7 +211,7 @@ function App() {
       "",
       `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
     );
-  }, [from, to, sport, mapStyle]);
+  }, [from, to, sport, mapStyle, authenticated]);
 
   // Oberfläche und Fav-Icon folgen der Karte.
   useEffect(() => {
