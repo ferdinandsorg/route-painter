@@ -29,13 +29,13 @@ export function PrivacyPage() {
 
         <Section title="Verantwortlich">
           <p>
-            [Vor- und Nachname]
+            Ferdinand Sorg
             <br />
-            [Straße und Hausnummer]
+            Spittastr. 5b
             <br />
-            [PLZ und Ort]
+            04177 Leipzig
             <br />
-            [E-Mail-Adresse]
+            talk@ferdinands.org
           </p>
         </Section>
 
@@ -111,7 +111,7 @@ export function PrivacyPage() {
             sowie auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde. Da die
             App keine Daten speichert, genügt es in der Regel, dich abzumelden
             und den Zugriff bei Strava zu widerrufen. Bei Fragen schreib an
-            [E-Mail-Adresse].
+            talk@ferdinands.org.
           </p>
         </Section>
 
