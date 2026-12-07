@@ -1,7 +1,8 @@
 # Baut die App bei jedem Push auf main und gleicht sie per FTP mit dem
-# Server ab. Hochgeladen wird nur, was sich seit dem letzten Lauf geändert
-# hat (die Action merkt sich den Stand in .ftp-deploy-sync-state.json auf
-# dem Server).
+# Webspace ab: das gebaute Frontend plus der PHP-Server (php/server.php)
+# und die .htaccess. Hochgeladen wird nur, was sich seit dem letzten Lauf
+# geändert hat (die Action merkt sich den Stand in
+# .ftp-deploy-sync-state.json auf dem Server).
 #
 # Benötigte Repository-Secrets (Settings → Secrets and variables → Actions):
 #   FTP_SERVER      z. B. ftp.example.de
@@ -9,9 +10,10 @@
 #   FTP_PASSWORD
 #   FTP_SERVER_DIR  Zielordner auf dem Server, mit / am Ende, z. B. /app/
 #
-# Die .env mit STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, BASE_URL,
-# SESSION_SECRET und NODE_ENV=production liegt nur auf dem Server und wird
-# hier weder hochgeladen noch gelöscht.
+# Die .env mit STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, BASE_URL und
+# SESSION_SECRET liegt nur auf dem Server, am besten eine Ebene über dem
+# Zielordner (außerhalb des Webroots), und wird hier weder hochgeladen noch
+# gelöscht. Auf dem Webspace muss PHP 8.1 oder neuer eingestellt sein.
 
 name: Deploy per FTP
 
@@ -34,27 +36,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            client/package-lock.json
+          cache-dependency-path: client/package-lock.json
 
       - name: Frontend bauen
         run: |
           npm ci --prefix client
           npm run build --prefix client
 
-      - name: Server-Abhängigkeiten (ohne Dev)
-        run: npm ci --omit=dev
-
       - name: Paket zusammenstellen
         run: |
-          mkdir -p deploy/client deploy/tmp
-          cp server.js package.json package-lock.json deploy/
-          cp -R node_modules deploy/
-          cp -R client/dist deploy/client/
-          # Passenger (Plesk, cPanel) startet die App neu, wenn sich diese
-          # Datei ändert; andere Hosts ignorieren sie.
-          date -u +%FT%TZ > deploy/tmp/restart.txt
+          cp -R client/dist deploy
+          cp php/server.php php/.htaccess deploy/
 
       - name: Per FTP abgleichen
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -71,3 +63,4 @@ jobs:
             **/.git*/**
             **/.DS_Store
             .env
+            .ftp-deploy-sync-state.json

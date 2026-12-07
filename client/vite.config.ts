@@ -6,17 +6,17 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
   server: {
     port: 5173,
-    // API-Server lokal auf 3001 (3000 ist oft schon von anderen Projekten belegt)
+    // PHP-API lokal auf 3001 (npm run dev startet beide)
     proxy: {
-      "/api": "http://localhost:3001",
-      "/auth": "http://localhost:3001",
-      "/oauth": "http://localhost:3001",
-      "/logout": "http://localhost:3001",
+      "/api": "http://127.0.0.1:3001",
+      "/auth": "http://127.0.0.1:3001",
+      "/oauth": "http://127.0.0.1:3001",
+      "/logout": "http://127.0.0.1:3001",
     },
   },
 });

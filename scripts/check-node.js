@@ -2,11 +2,11 @@
 
 const [major, minor] = process.versions.node.split(".").map(Number);
 
-if (major < 18 || (major === 18 && minor < 13)) {
+if (major < 20 || (major === 20 && minor < 19)) {
   console.error(`
 ❌ Node.js ${process.versions.node} ist zu alt.
 
-Dieses Projekt benötigt mindestens Node.js 18.13.
+Dieses Projekt benötigt mindestens Node.js 20.19 (für Vite 8).
 
 Installation (ohne nvm):
 

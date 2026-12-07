@@ -65,9 +65,9 @@ export function PrivacyPage() {
           <p>
             Für die Anmeldung legt die App ein Sitzungs-Cookie an. Es enthält
             die Zugangsschlüssel, die Strava für deine Sitzung ausstellt, und
-            die Profilangaben, die Strava bei der Anmeldung mitschickt (unter
-            anderem ID, Name und Profilbild). Das Cookie ist signiert, für
-            Skripte auf der Seite nicht lesbar und läuft nach 24 Stunden ab. Mit „Logout“
+            deine ID, deinen Namen und dein Profilbild von Strava. Das Cookie
+            ist verschlüsselt, für Skripte auf der Seite nicht lesbar und
+            läuft nach 24 Stunden ab. Mit „Logout“
             löschst du es sofort. Es gibt keine Tracking- oder
             Analyse-Cookies.
           </p>
