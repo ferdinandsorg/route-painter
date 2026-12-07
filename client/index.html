@@ -1,8 +1,22 @@
 <!doctype html>
-<html lang="de" data-theme="dark">
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link id="favicon" rel="icon" type="image/svg+xml" href="/favicon-dark.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Vor dem ersten Bild: Thema und Fav-Icon wie die App wählen
+      // (?style=… aus der URL, sonst hell oder dunkel nach dem Gerät).
+      (function () {
+        var s = new URLSearchParams(location.search).get("style");
+        var known = ["dark", "positron", "satellite"].indexOf(s) > -1;
+        var dark = known ? s === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        var t = dark ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+        document.getElementById("favicon").href = "/favicon-" + t + ".svg";
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Route Painter</title>
     <meta

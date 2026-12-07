@@ -16,6 +16,12 @@ import type { Activity, AnimationProgress, MapStyle } from "@/types";
 const MAP_STYLES: MapStyle[] = ["dark", "positron", "satellite"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+const prefersDark = () =>
+  window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+/** Ohne eigene Wahl folgt die Karte dem Gerät: dunkel oder hell. */
+const systemMapStyle = (): MapStyle => (prefersDark() ? "dark" : "positron");
+
 /** Ansicht aus der URL lesen (?from=…&to=…&sport=…&style=…). */
 function readUrlState(defaults: { from: string; to: string }) {
   const params = new URLSearchParams(window.location.search);
@@ -26,7 +32,8 @@ function readUrlState(defaults: { from: string; to: string }) {
     from: from && DATE_RE.test(from) ? from : defaults.from,
     to: to && DATE_RE.test(to) ? to : defaults.to,
     sport: params.get("sport") || "all",
-    mapStyle: style && MAP_STYLES.includes(style) ? style : "dark",
+    mapStyle: style && MAP_STYLES.includes(style) ? style : systemMapStyle(),
+    styleChosen: !!style && MAP_STYLES.includes(style),
   };
 }
 
@@ -53,6 +60,8 @@ function App() {
   const [to, setTo] = useState(initial.to);
   const [sport, setSport] = useState(initial.sport);
   const [mapStyle, setMapStyle] = useState<MapStyle>(initial.mapStyle);
+  // Hat die Person die Karte selbst gewählt? Dann gilt ihre Wahl, sonst das Gerät.
+  const styleChosen = useRef(initial.styleChosen);
   const [loading, setLoading] = useState(false);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loadId, setLoadId] = useState(0);
@@ -187,8 +196,8 @@ function App() {
     params.set("to", to);
     if (sport === "all") params.delete("sport");
     else params.set("sport", sport);
-    if (mapStyle === "dark") params.delete("style");
-    else params.set("style", mapStyle);
+    if (styleChosen.current) params.set("style", mapStyle);
+    else params.delete("style");
     const query = params.toString();
     window.history.replaceState(
       null,
@@ -197,11 +206,28 @@ function App() {
     );
   }, [from, to, sport, mapStyle]);
 
+  // Oberfläche und Fav-Icon folgen der Karte.
   useEffect(() => {
-    document.documentElement.dataset.theme = isDarkMapStyle(mapStyle)
-      ? "dark"
-      : "light";
+    const theme = isDarkMapStyle(mapStyle) ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    const icon = document.getElementById("favicon");
+    if (icon) icon.setAttribute("href", `/favicon-${theme}.svg`);
   }, [mapStyle]);
+
+  // Stellt das Gerät um und wurde nichts gewählt, zieht die Karte mit.
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => {
+      if (!styleChosen.current) setMapStyle(systemMapStyle());
+    };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  function handleMapStyleChange(style: MapStyle) {
+    styleChosen.current = true;
+    setMapStyle(style);
+  }
 
   async function handleLogout() {
     abortRef.current?.abort();
@@ -290,7 +316,7 @@ function App() {
         loading={loading}
         mapStyle={mapStyle}
         onSportChange={setSport}
-        onMapStyleChange={setMapStyle}
+        onMapStyleChange={handleMapStyleChange}
         onLoadRange={(range) => {
           setFrom(range.from);
           setTo(range.to);
