@@ -8,7 +8,8 @@
 #   FTP_SERVER      z. B. ftp.example.de
 #   FTP_USERNAME
 #   FTP_PASSWORD
-#   FTP_SERVER_DIR  Zielordner auf dem Server, mit / am Ende, z. B. /app/
+#   FTP_SERVER_DIR  optional: Zielordner mit / am Ende, z. B. /app/;
+#                   ohne Angabe die Wurzel des FTP-Zugangs
 #
 # Die .env mit STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, BASE_URL und
 # SESSION_SECRET liegt nur auf dem Server, am besten eine Ebene über dem
@@ -54,7 +55,9 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          # Ohne Secret: Wurzel des FTP-Zugangs (wenn der Zugang schon im
+          # Zielordner der Domain landet).
+          server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}
           local-dir: ./deploy/
           # Verschlüsselt; nur falls der Host kein FTPS kann: ftp.
           protocol: ftps
