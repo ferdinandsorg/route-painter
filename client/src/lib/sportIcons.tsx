@@ -1,62 +1,72 @@
-import accessibleForward from "@material-symbols/svg-500/rounded/accessible_forward.svg";
-import badminton from "@material-symbols/svg-500/rounded/badminton.svg";
-import directionsBike from "@material-symbols/svg-500/rounded/directions_bike.svg";
-import directionsRun from "@material-symbols/svg-500/rounded/directions_run.svg";
-import directionsWalk from "@material-symbols/svg-500/rounded/directions_walk.svg";
-import downhillSkiing from "@material-symbols/svg-500/rounded/downhill_skiing.svg";
-import electricBike from "@material-symbols/svg-500/rounded/electric_bike.svg";
-import exercise from "@material-symbols/svg-500/rounded/exercise.svg";
-import fitnessCenter from "@material-symbols/svg-500/rounded/fitness_center.svg";
-import hiking from "@material-symbols/svg-500/rounded/hiking.svg";
-import iceSkating from "@material-symbols/svg-500/rounded/ice_skating.svg";
-import kayaking from "@material-symbols/svg-500/rounded/kayaking.svg";
-import kitesurfing from "@material-symbols/svg-500/rounded/kitesurfing.svg";
-import landscape from "@material-symbols/svg-500/rounded/landscape.svg";
-import nordicWalking from "@material-symbols/svg-500/rounded/nordic_walking.svg";
-import padel from "@material-symbols/svg-500/rounded/padel.svg";
-import pickleball from "@material-symbols/svg-500/rounded/pickleball.svg";
-import pool from "@material-symbols/svg-500/rounded/pool.svg";
-import rollerSkating from "@material-symbols/svg-500/rounded/roller_skating.svg";
-import rowing from "@material-symbols/svg-500/rounded/rowing.svg";
-import sailing from "@material-symbols/svg-500/rounded/sailing.svg";
-import selfImprovement from "@material-symbols/svg-500/rounded/self_improvement.svg";
-import skateboarding from "@material-symbols/svg-500/rounded/skateboarding.svg";
-import snowboarding from "@material-symbols/svg-500/rounded/snowboarding.svg";
-import snowshoeing from "@material-symbols/svg-500/rounded/snowshoeing.svg";
-import gridView from "@material-symbols/svg-500/rounded/grid_view.svg";
-import sportsBasketball from "@material-symbols/svg-500/rounded/sports_basketball.svg";
-import sportsCricket from "@material-symbols/svg-500/rounded/sports_cricket.svg";
-import sportsGolf from "@material-symbols/svg-500/rounded/sports_golf.svg";
-import sportsGymnastics from "@material-symbols/svg-500/rounded/sports_gymnastics.svg";
-import sportsMartialArts from "@material-symbols/svg-500/rounded/sports_martial_arts.svg";
-import sportsSoccer from "@material-symbols/svg-500/rounded/sports_soccer.svg";
-import sportsTennis from "@material-symbols/svg-500/rounded/sports_tennis.svg";
-import sportsVolleyball from "@material-symbols/svg-500/rounded/sports_volleyball.svg";
-import sprint from "@material-symbols/svg-500/rounded/sprint.svg";
-import stairs from "@material-symbols/svg-500/rounded/stairs.svg";
-import surfing from "@material-symbols/svg-500/rounded/surfing.svg";
+import accessibleForward from "@/assets/icons/accessible_forward.svg";
+import badminton from "@/assets/icons/badminton.svg";
+import directionsBike from "@/assets/icons/directions_bike.svg";
+import directionsRun from "@/assets/icons/directions_run.svg";
+import directionsWalk from "@/assets/icons/directions_walk.svg";
+import downhillSkiing from "@/assets/icons/downhill_skiing.svg";
+import exercise from "@/assets/icons/exercise.svg";
+import fitnessCenter from "@/assets/icons/fitness_center.svg";
+import hiking from "@/assets/icons/hiking.svg";
+import iceSkating from "@/assets/icons/ice_skating.svg";
+import kayaking from "@/assets/icons/kayaking.svg";
+import kitesurfing from "@/assets/icons/kitesurfing.svg";
+import landscape from "@/assets/icons/landscape.svg";
+import nordicWalking from "@/assets/icons/nordic_walking.svg";
+import padel from "@/assets/icons/padel.svg";
+import pickleball from "@/assets/icons/pickleball.svg";
+import pool from "@/assets/icons/pool.svg";
+import rollerSkating from "@/assets/icons/roller_skating.svg";
+import rowing from "@/assets/icons/rowing.svg";
+import sailing from "@/assets/icons/sailing.svg";
+import selfImprovement from "@/assets/icons/self_improvement.svg";
+import skateboarding from "@/assets/icons/skateboarding.svg";
+import snowboarding from "@/assets/icons/snowboarding.svg";
+import snowshoeing from "@/assets/icons/snowshoeing.svg";
+import pedalBike from "@/assets/icons/pedal_bike.svg";
+import allActivities from "@/assets/icons/all-activities.svg";
+import timer from "@/assets/icons/timer.svg";
+import sportsAndOutdoors from "@/assets/icons/sports_and_outdoors.svg";
+import sportsBasketball from "@/assets/icons/sports_basketball.svg";
+import sportsCricket from "@/assets/icons/sports_cricket.svg";
+import sportsGolf from "@/assets/icons/sports_golf.svg";
+import sportsGymnastics from "@/assets/icons/sports_gymnastics.svg";
+import sportsMartialArts from "@/assets/icons/sports_martial_arts.svg";
+import sportsTennis from "@/assets/icons/sports_tennis.svg";
+import sportsVolleyball from "@/assets/icons/sports_volleyball.svg";
+import stairs from "@/assets/icons/stairs.svg";
+import surfing from "@/assets/icons/surfing.svg";
 
+import eBikeRide from "@/assets/sport-icons/e-bike-ride.svg";
+import eMountainBike from "@/assets/sport-icons/e-mountain-bike.svg";
+import gravelRide from "@/assets/sport-icons/gravel-ride.svg";
+import mountainBike from "@/assets/sport-icons/mountain-bike.svg";
+import trailRun from "@/assets/sport-icons/trail-run.svg";
+import virtualRide from "@/assets/sport-icons/virtual-ride.svg";
+import virtualRun from "@/assets/sport-icons/virtual-run.svg";
 import { MaskIcon } from "@/components/ui/icon";
 
 /**
- * Strava `sport_type` → Material Symbol (rounded, Apache 2.0).
+ * Strava `sport_type` → Material Symbol (Sharp, Weight 500, Optical Size 24,
+ * Apache 2.0; src/assets/icons).
  * Die SVGs werden als Maske gezeichnet, damit sie `currentColor` erben.
  * Wo es keine eigene Sportart gibt, steht das nächstverwandte Symbol.
+ * Rad- und Laufvarianten sind eigene Icons aus Figma (Datei "Route Painter",
+ * Seite Icons), im Stil Sharp, 24 px.
  */
 const SPORT_ICONS: Record<string, string> = {
   // Rad
   Ride: directionsBike,
-  GravelRide: directionsBike,
-  MountainBikeRide: directionsBike,
-  EBikeRide: electricBike,
-  EMountainBikeRide: electricBike,
+  GravelRide: gravelRide,
+  MountainBikeRide: mountainBike,
+  EBikeRide: eBikeRide,
+  EMountainBikeRide: eMountainBike,
   Handcycle: accessibleForward,
-  Velomobile: directionsBike,
-  VirtualRide: directionsBike,
+  Velomobile: pedalBike,
+  VirtualRide: virtualRide,
   // Laufen und Gehen
   Run: directionsRun,
-  TrailRun: sprint,
-  VirtualRun: directionsRun,
+  TrailRun: trailRun,
+  VirtualRun: virtualRun,
   Walk: directionsWalk,
   Hike: hiking,
   Snowshoe: snowshoeing,
@@ -85,7 +95,7 @@ const SPORT_ICONS: Record<string, string> = {
   Workout: exercise,
   WeightTraining: fitnessCenter,
   Crossfit: fitnessCenter,
-  HighIntensityIntervalTraining: exercise,
+  HighIntensityIntervalTraining: timer,
   Elliptical: exercise,
   StairStepper: stairs,
   Pilates: sportsGymnastics,
@@ -94,7 +104,7 @@ const SPORT_ICONS: Record<string, string> = {
   RockClimbing: landscape,
   // Ballsport
   Golf: sportsGolf,
-  Soccer: sportsSoccer,
+  Soccer: sportsAndOutdoors,
   Basketball: sportsBasketball,
   Volleyball: sportsVolleyball,
   Cricket: sportsCricket,
@@ -109,8 +119,8 @@ const SPORT_ICONS: Record<string, string> = {
 
 export function getSportIcon(sportType: string): string {
   const key = sportType.trim();
-  // "Alle" ist eine Auswahl, keine Sportart: Raster statt Sportsymbol.
-  if (!key || key.toLowerCase() === "all") return gridView;
+  // "Alle" ist eine Auswahl, keine Sportart: eigenes Icon "All activities".
+  if (!key || key.toLowerCase() === "all") return allActivities;
   return SPORT_ICONS[key] ?? exercise;
 }
 

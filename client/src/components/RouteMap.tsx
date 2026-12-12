@@ -49,6 +49,12 @@ import {
   type RoutePath,
   type RouteProperties,
 } from "@/lib/routePath";
+import {
+  ALL_SPORTS,
+  isOnlySport,
+  matchesSport,
+  sportFilterExpression,
+} from "@/lib/sportFilter";
 import type { Activity, AnimationProgress, MapStyle } from "@/types";
 
 type RouteMapProps = {
@@ -210,28 +216,15 @@ function fitCamera(map: MaplibreMap, bounds: Bounds, duration: number) {
   });
 }
 
-function matchesSport(
-  activity: Pick<Activity, "sport_type">,
-  sportFilter: string
-) {
-  if (!sportFilter || sportFilter === "all") return true;
-  return activity.sport_type.toLowerCase() === sportFilter.toLowerCase();
-}
-
 /**
  * Routen, die die Animation zeichnet: nur die gewählte Sportart. Gibt es
- * davon keine, setzt App den Filter auf "Alle" zurück; dann alle.
+ * davon keine, setzt App den Filter auf "All" zurück; dann alle.
  */
 function animatedActivities(activities: Activity[], sportFilter: string) {
   const matching = activities.filter((activity) =>
     matchesSport(activity, sportFilter)
   );
   return matching.length ? matching : activities;
-}
-
-function sportFilterExpression(sportFilter: string) {
-  if (!sportFilter || sportFilter === "all") return ["literal", true];
-  return ["==", ["downcase", ["get", "sport_type"]], sportFilter.toLowerCase()];
 }
 
 const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
@@ -867,17 +860,14 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
             >
               <RoutePopupCard
                 activity={popupInfo}
-                sportActive={
-                  matchesSport(popupInfo, sportFilter) && sportFilter !== "all"
-                }
+                sportActive={isOnlySport(sportFilter, popupInfo.sport_type)}
                 onSportClick={
                   onSportSelect
                     ? () => {
                         setPopupInfo(null);
                         onSportSelect(
-                          matchesSport(popupInfo, sportFilter) &&
-                            sportFilter !== "all"
-                            ? "all"
+                          isOnlySport(sportFilter, popupInfo.sport_type)
+                            ? ALL_SPORTS
                             : popupInfo.sport_type.trim()
                         );
                       }

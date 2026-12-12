@@ -11,8 +11,15 @@ import {
   logout,
   toInputDate,
 } from "@/lib/api";
+import { ALL_TIME_FROM } from "@/lib/constants";
 import { DEMO_ACTIVITIES } from "@/lib/demoRoutes";
 import { isDarkMapStyle } from "@/lib/mapStyles";
+import {
+  ALL_SPORTS,
+  joinSports,
+  matchesSport,
+  parseSports,
+} from "@/lib/sportFilter";
 import type { ShareInput } from "@/lib/shareImage";
 import type { Activity, AnimationProgress, MapStyle } from "@/types";
 
@@ -34,7 +41,7 @@ function readUrlState(defaults: { from: string; to: string }) {
   return {
     from: from && DATE_RE.test(from) ? from : defaults.from,
     to: to && DATE_RE.test(to) ? to : defaults.to,
-    sport: params.get("sport") || "all",
+    sport: joinSports(parseSports(params.get("sport") ?? "")),
     mapStyle: style && MAP_STYLES.includes(style) ? style : systemMapStyle(),
     styleChosen: !!style && MAP_STYLES.includes(style),
   };
@@ -197,9 +204,11 @@ function App() {
   // Filter aus der URL verloren, bevor die Aktivitäten da sind).
   useEffect(() => {
     if (loading || !activities.length) return;
-    if (sport !== "all" && !sportOptions.includes(sport)) {
-      setSport("all");
-    }
+    // Gewählte Sportarten, die es im Zeitraum nicht gibt, fallen heraus.
+    const kept = joinSports(
+      parseSports(sport).filter((type) => sportOptions.includes(type)),
+    );
+    if (kept !== sport) setSport(kept);
   }, [sport, sportOptions, loading, activities.length]);
 
   // Ansicht in die URL schreiben, damit sie teil- und neu ladbar ist.
@@ -214,7 +223,7 @@ function App() {
       params.delete("from");
       params.delete("to");
     }
-    if (sport === "all" || !authenticated) params.delete("sport");
+    if (sport === ALL_SPORTS || !authenticated) params.delete("sport");
     else params.set("sport", sport);
     if (styleChosen.current) params.set("style", mapStyle);
     else params.delete("style");
@@ -267,7 +276,7 @@ function App() {
         loadId={loadId}
         loadingData={loading}
         skipToken={skipToken}
-        sportFilter={demo ? "all" : sport}
+        sportFilter={demo ? ALL_SPORTS : sport}
         demo={demo}
         onSportSelect={setSport}
         mapStyle={mapStyle}
@@ -291,6 +300,9 @@ function App() {
         athleteAvatar={athleteAvatar}
         from={from}
         to={to}
+        firstActivity={
+          !demo && from <= ALL_TIME_FROM ? firstActivityDate(activities) : null
+        }
         sport={sport}
         sportOptions={sportOptions}
         sportCounts={sportCounts}
@@ -306,13 +318,9 @@ function App() {
         onLogout={handleLogout}
         onSaveImage={() =>
           setShareInput({
-            activities:
-              sport === "all"
-                ? activities
-                : activities.filter(
-                    (activity) =>
-                      activity.sport_type.toLowerCase() === sport.toLowerCase()
-                  ),
+            activities: activities.filter((activity) =>
+              matchesSport(activity, sport),
+            ),
             from,
             to,
             mapStyle,

@@ -1,26 +1,26 @@
-import calendarMonth from "@material-symbols/svg-500/rounded/calendar_month.svg";
-import check from "@material-symbols/svg-500/rounded/check.svg";
-import close from "@material-symbols/svg-500/rounded/close.svg";
-import collapseContent from "@material-symbols/svg-500/rounded/collapse_content.svg";
-import download from "@material-symbols/svg-500/rounded/download.svg";
-import add from "@material-symbols/svg-500/rounded/add.svg";
-import arrowDown from "@material-symbols/svg-500/rounded/keyboard_arrow_down.svg";
-import arrowUp from "@material-symbols/svg-500/rounded/keyboard_arrow_up.svg";
-import layers from "@material-symbols/svg-500/rounded/layers.svg";
-import logout from "@material-symbols/svg-500/rounded/logout.svg";
-import navigation from "@material-symbols/svg-500/rounded/navigation.svg";
-import openInNew from "@material-symbols/svg-500/rounded/open_in_new.svg";
-import remove from "@material-symbols/svg-500/rounded/remove.svg";
-import replay from "@material-symbols/svg-500/rounded/replay.svg";
-import iosShare from "@material-symbols/svg-500/rounded/ios_share.svg";
-import tune from "@material-symbols/svg-500/rounded/tune.svg";
+import calendarMonth from "@/assets/icons/calendar_month.svg";
+import check from "@/assets/icons/check.svg";
+import close from "@/assets/icons/close.svg";
+import collapseContent from "@/assets/icons/collapse_content.svg";
+import download from "@/assets/icons/download.svg";
+import add from "@/assets/icons/add.svg";
+import arrowDown from "@/assets/icons/keyboard_arrow_down.svg";
+import arrowUp from "@/assets/icons/keyboard_arrow_up.svg";
+import layers from "@/assets/icons/layers.svg";
+import logout from "@/assets/icons/logout.svg";
+import navigation from "@/assets/icons/navigation.svg";
+import openInNew from "@/assets/icons/open_in_new.svg";
+import remove from "@/assets/icons/remove.svg";
+import replay from "@/assets/icons/replay.svg";
+import iosShare from "@/assets/icons/ios_share.svg";
+import tune from "@/assets/icons/tune.svg";
 
 import { cn } from "@/lib/utils";
 
 /**
- * Alle UI-Icons: Material Symbols, rounded, Gewicht 500 (passt zur
- * Systemschrift, die in der UI meist Medium/Semibold steht). Gezeichnet als Maske, damit sie `currentColor`
- * erben wie Text.
+ * Alle UI-Icons: Material Symbols (Apache 2.0) in Sharp, Weight 500,
+ * Fill 0, Grade 0, Optical Size 24, als SVG in src/assets/icons (aus Figma
+ * exportiert). Gezeichnet als Maske, damit sie `currentColor` erben wie Text.
  */
 const ICONS = {
   add,

@@ -72,7 +72,7 @@ export function RoutePopupCard({
             aria-pressed={sportActive}
             title={
               sportActive
-                ? "Show all sports"
+                ? "Show all activities"
                 : `Show only ${sportLabel}`
             }
             className="focus-visible:ring-ring/50 cursor-pointer outline-none hover:opacity-80 focus-visible:ring-2 active:opacity-70"

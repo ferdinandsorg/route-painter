@@ -4,6 +4,8 @@ export type Activity = {
   sport_type: string;
   start_date: string;
   distance: number;
+  /** Höhenmeter bergauf (Strava: total_elevation_gain); fehlt bei Demo-Routen. */
+  elevation?: number | null;
   polyline: string;
 };
 

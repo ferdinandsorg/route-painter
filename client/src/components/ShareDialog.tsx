@@ -79,6 +79,13 @@ export function ShareDialog({ input, onClose }: ShareDialogProps) {
   const canShare =
     !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
 
+  // Auf dem Handy reicht ein Knopf: das Teilen-Menü kann das Bild auch
+  // sichern (iOS: "Bild sichern") oder direkt an Instagram & Co. geben.
+  const touch =
+    typeof window !== "undefined" &&
+    window.matchMedia("(pointer: coarse)").matches;
+  const shareOnly = canShare && touch;
+
   function download() {
     if (!current) return;
     const link = document.createElement("a");
@@ -163,12 +170,14 @@ export function ShareDialog({ input, onClose }: ShareDialogProps) {
       </div>
 
       <div className="flex justify-center gap-3 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-6">
-        <Button variant="secondary" size="lg" disabled={!current} onClick={download}>
-          <Icon name="download" />
-          Save
-        </Button>
+        {shareOnly ? null : (
+          <Button variant="secondary" size="lg" disabled={!current} onClick={download}>
+            <Icon name="download" />
+            Save
+          </Button>
+        )}
         {canShare ? (
-          <Button size="lg" onClick={share}>
+          <Button size="lg" className={cn(shareOnly && "w-full max-w-sm")} onClick={share}>
             <Icon name="share" />
             Share
           </Button>

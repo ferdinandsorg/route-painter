@@ -170,12 +170,13 @@
 
 /* Bereichskalender im Zeitraum-Popover, auf die Tokens der App gestimmt. */
 .route-calendar.rdp-root {
-  --rdp-accent-color: var(--primary);
-  --rdp-accent-background-color: color-mix(in oklch, var(--primary) 18%, transparent);
-  --rdp-range_start-color: var(--primary-foreground);
-  --rdp-range_end-color: var(--primary-foreground);
-  --rdp-selected-border: 2px solid var(--primary);
-  --rdp-today-color: var(--primary);
+  /* Neutral wie die Sportliste: Vordergrund statt Orange. */
+  --rdp-accent-color: var(--foreground);
+  --rdp-accent-background-color: var(--secondary);
+  --rdp-range_start-color: var(--background);
+  --rdp-range_end-color: var(--background);
+  --rdp-selected-border: 2px solid var(--foreground);
+  --rdp-today-color: var(--foreground);
   --rdp-day-height: 40px;
   --rdp-day-width: 40px;
   --rdp-day_button-height: 38px;
@@ -224,7 +225,7 @@
 
 .route-calendar .rdp-range_start .rdp-day_button,
 .route-calendar .rdp-range_end .rdp-day_button {
-  color: var(--primary-foreground);
+  color: var(--background);
 }
 
 /* Kalender auf die volle Breite des Popovers, wie die Trennlinien. */
@@ -327,4 +328,9 @@
   from {
     opacity: 0.35;
   }
+}
+
+/* Heute ohne Akzentfarbe erkennbar: fett statt orange. */
+.route-calendar .rdp-today:not(.rdp-outside) {
+  font-weight: 700;
 }

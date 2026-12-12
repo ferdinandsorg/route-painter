@@ -1,3 +1,10 @@
+/**
+ * Farben als color-mix, damit Deckkraft-Klassen wie `bg-primary/90` oder
+ * `ring-ring/50` erzeugt werden; mit reinem var() lässt Tailwind 3 sie weg.
+ */
+const c = (name) =>
+  `color-mix(in oklch, var(${name}) calc(<alpha-value> * 100%), transparent)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["selector", '[data-theme="dark"]'],
@@ -5,11 +12,11 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-sans)"],
+        sans: [c("--font-sans")],
       },
       fontWeight: {
-        normal: "var(--font-weight-body)",
-        semibold: "var(--font-weight-strong)",
+        normal: c("--font-weight-body"),
+        semibold: c("--font-weight-strong"),
       },
       // Kleinste Stufe 13 statt 12 px; kleine Größen mit etwas mehr Luft.
       fontSize: {
@@ -18,39 +25,39 @@ export default {
         base: ["1rem", { lineHeight: "1.5rem", letterSpacing: "0.01em" }],
       },
       colors: {
-        border: "var(--border)",
-        input: "var(--input)",
-        ring: "var(--ring)",
-        strava: "var(--strava)",
-        background: "var(--background)",
-        foreground: "var(--foreground)",
+        border: c("--border"),
+        input: c("--input"),
+        ring: c("--ring"),
+        strava: c("--strava"),
+        background: c("--background"),
+        foreground: c("--foreground"),
         primary: {
-          DEFAULT: "var(--primary)",
-          foreground: "var(--primary-foreground)",
+          DEFAULT: c("--primary"),
+          foreground: c("--primary-foreground"),
         },
         secondary: {
-          DEFAULT: "var(--secondary)",
-          foreground: "var(--secondary-foreground)",
+          DEFAULT: c("--secondary"),
+          foreground: c("--secondary-foreground"),
         },
         destructive: {
-          DEFAULT: "var(--destructive)",
-          foreground: "var(--destructive-foreground)",
+          DEFAULT: c("--destructive"),
+          foreground: c("--destructive-foreground"),
         },
         muted: {
-          DEFAULT: "var(--muted)",
-          foreground: "var(--muted-foreground)",
+          DEFAULT: c("--muted"),
+          foreground: c("--muted-foreground"),
         },
         accent: {
-          DEFAULT: "var(--accent)",
-          foreground: "var(--accent-foreground)",
+          DEFAULT: c("--accent"),
+          foreground: c("--accent-foreground"),
         },
         popover: {
-          DEFAULT: "var(--popover)",
-          foreground: "var(--popover-foreground)",
+          DEFAULT: c("--popover"),
+          foreground: c("--popover-foreground"),
         },
         card: {
-          DEFAULT: "var(--card)",
-          foreground: "var(--card-foreground)",
+          DEFAULT: c("--card"),
+          foreground: c("--card-foreground"),
         },
       },
       borderRadius: {

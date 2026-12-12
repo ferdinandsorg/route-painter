@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { toInputDate } from "@/lib/api";
 import { ALL_TIME_FROM } from "@/lib/constants";
-import { formatRange } from "@/lib/format";
+import { formatDay, formatRange } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type DateRangeFieldProps = {
@@ -15,6 +15,8 @@ type DateRangeFieldProps = {
   to: string;
   /** Zeitraum setzen und gleich die Routen dafür laden. */
   onLoadRange: (range: { from: string; to: string }) => void;
+  /** Tag der ersten Aktivität, sobald "All time" geladen ist. */
+  firstActivity?: string | null;
   className?: string;
 };
 
@@ -80,7 +82,7 @@ function CalendarChevron({ orientation = "down", className }: ChevronProps) {
 /**
  * Zeitraum als ein Auslöser mit Popover: Schnellwahl, darunter ein
  * Bereichskalender. Tippen (Start, dann Ende) oder über die Tage wischen
- * setzt einen Entwurf; "Routen laden" oder ein erneuter Klick auf das Feld
+ * setzt einen Entwurf; "Show routes" oder ein erneuter Klick auf das Feld
  * lädt ihn, Escape und ein Klick daneben verwerfen ihn. Die Schnellwahl
  * lädt sofort.
  */
@@ -88,6 +90,7 @@ export function DateRangeField({
   from,
   to,
   onLoadRange,
+  firstActivity,
   className,
 }: DateRangeFieldProps) {
   const [open, setOpen] = useState(false);
@@ -217,7 +220,7 @@ export function DateRangeField({
           id="date-range-popover"
           role="dialog"
           aria-label="Pick a period"
-          className="bg-popover text-popover-foreground border-border absolute bottom-full left-0 mb-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border p-3 shadow-[0_2px_8px_var(--map-ctrl-shadow)]"
+          className="bg-popover text-popover-foreground border-border absolute bottom-full left-0 mb-1.5 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border p-3 shadow-[0_2px_8px_var(--map-ctrl-shadow)]"
         >
           <div className="flex flex-wrap gap-1.5">
             {PRESETS.map((preset) => {
@@ -233,7 +236,7 @@ export function DateRangeField({
                   className={cn(
                     "focus-visible:ring-ring/50 h-8 rounded-full border px-3 text-sm transition-colors outline-none focus-visible:ring-2",
                     active
-                      ? "bg-primary text-primary-foreground border-primary"
+                      ? "bg-foreground text-background border-foreground"
                       : "border-border hover:bg-accent active:bg-accent"
                   )}
                 >
@@ -276,17 +279,20 @@ export function DateRangeField({
               className="text-muted-foreground min-w-0 flex-1 truncate text-sm tabular-nums"
               aria-live="polite"
             >
-              {complete
-                ? formatRange(draft.from, draft.to ?? "")
-                : "Pick an end date"}
+              {!complete
+                ? "Pick an end date"
+                : draft.from <= ALL_TIME_FROM && firstActivity
+                  ? `Since ${formatDay(firstActivity)}`
+                  : formatRange(draft.from, draft.to ?? "")}
             </p>
             {/* Auch ohne Änderung aktiv: lädt den Zeitraum dann neu. */}
             <Button
               size="sm"
+              className="bg-foreground text-background hover:bg-foreground/85 active:bg-foreground/75"
               disabled={!draft.to}
               onClick={() => draft.to && load({ from: draft.from, to: draft.to })}
             >
-              Load routes
+              Show routes
             </Button>
           </div>
         </div>

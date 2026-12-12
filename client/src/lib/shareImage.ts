@@ -12,7 +12,7 @@ import {
   shareShortRange,
   shareTitle,
 } from "@/lib/shareCopy";
-import { formatSportLabel } from "@/lib/sportIcons";
+import { formatSportLabel, getSportIcon } from "@/lib/sportIcons";
 import type { Activity, MapStyle } from "@/types";
 
 /*
@@ -83,6 +83,17 @@ async function loadLogo(color: string) {
   return loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(tinted)}`);
 }
 
+/** Sport-Icon in einer Farbe (die Material-SVGs haben keine eigene Füllung). */
+async function loadSportIcon(sportType: string, color: string) {
+  const svg = await (await fetch(getSportIcon(sportType))).text();
+  // Eigene Icons sind schwarz (#000) gezeichnet, Material-SVGs ohne Farbe.
+  let tinted = svg.replaceAll('"#000"', `"${color}"`);
+  if (!/^<svg[^>]*\sfill=/.test(tinted)) {
+    tinted = tinted.replace("<svg ", `<svg fill="${color}" `);
+  }
+  return loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(tinted)}`);
+}
+
 type TextStyle = {
   family: string;
   size: number;
@@ -129,16 +140,27 @@ type Stat = { label: string; value: string };
 function shareStats(input: ShareInput) {
   const drawn = input.activities.filter((activity) => activity.polyline);
   const distance = drawn.reduce((sum, activity) => sum + activity.distance, 0);
-  const sports = [...new Set(drawn.map((activity) => activity.sport_type))];
+  const perSport = new Map<string, number>();
+  for (const activity of drawn) {
+    perSport.set(activity.sport_type, (perSport.get(activity.sport_type) ?? 0) + 1);
+  }
   return {
     drawn,
+    // Häufigste zuerst, bei Gleichstand nach Name.
+    sportCounts: [...perSport].sort(
+      (a, b) => b[1] - a[1] || formatSportLabel(a[0]).localeCompare(formatSportLabel(b[0])),
+    ),
+    // Höhenmeter nur, wenn Strava sie liefert (Beispielrouten haben keine).
+    elevation: drawn.some((activity) => activity.elevation != null)
+      ? {
+          label: "Elevation",
+          value: `${formatCount(
+            Math.round(drawn.reduce((sum, activity) => sum + (activity.elevation ?? 0), 0)),
+          )} m`,
+        }
+      : null,
     count: { label: "Activities", value: formatCount(drawn.length) },
     distance: { label: "Distance", value: formatKm(distance) },
-    // Nur eine Sportart: ihr Name statt einer 1.
-    sports:
-      sports.length === 1
-        ? { label: "Sport", value: formatSportLabel(sports[0]) }
-        : { label: "Sports", value: formatCount(sports.length) },
   };
 }
 
@@ -185,9 +207,9 @@ const STICKER = {
   statGap: 72,
   routes: { top: 417, height: 1135 },
   footerTop: 1684,
-  label: { family: FONT, size: 32, weight: 400, color: "rgba(255,255,255,0.72)", line: 43 },
+  label: { family: FONT, size: 34, weight: 400, color: "rgba(255,255,255,0.72)", line: 46 },
   value: { family: FONT, size: 56, weight: 600, color: "#FFFFFF", line: 76 },
-  site: { family: FONT, size: 36, weight: 600, color: "#FFFFFF", line: 49 },
+  site: { family: FONT, size: 34, weight: 600, color: "#FFFFFF", line: 46 },
 } as const satisfies Record<string, unknown>;
 
 /** Web-Mercator, damit die Routen aussehen wie auf der Karte. */
@@ -265,7 +287,7 @@ async function renderSticker(input: ShareInput) {
   let x = STICKER.padX;
   items.forEach((item, index) => {
     drawText(ctx, item.label, x, STICKER.statsTop, STICKER.label);
-    drawText(ctx, item.value, x, STICKER.statsTop + 49, row.value);
+    drawText(ctx, item.value, x, STICKER.statsTop + 50, row.value);
     x += row.widths[index] + gap;
   });
 
@@ -278,7 +300,7 @@ async function renderSticker(input: ShareInput) {
 
   drawText(ctx, SHARE_SITE, STICKER.padX, STICKER.footerTop, STICKER.site);
   const logo = await loadLogo("white");
-  ctx.drawImage(logo, SHARE_WIDTH - STICKER.padX - 300, STICKER.footerTop + 9.5, 300, 30);
+  ctx.drawImage(logo, SHARE_WIDTH - STICKER.padX - 300, STICKER.footerTop + 8, 300, 30);
   return canvas;
 }
 
@@ -290,6 +312,8 @@ type CardTheme = {
   foreground: string;
   muted: string;
   shadow: string;
+  /** Fläche der Sportarten-Chips (wie --secondary in der App). */
+  chip: string;
   /** Strava-Logo einfarbig in der Schriftfarbe. */
   logo: string;
   /** Verlauf hinter der Card, damit sie sich von der Karte löst. */
@@ -304,6 +328,7 @@ const CARD_THEMES: Record<MapStyle, CardTheme> = {
     foreground: "#22201E",
     muted: "#625E5A",
     shadow: "rgba(0,0,0,0.12)",
+    chip: "#F3EFEC",
     logo: "#22201E",
     fade: "237,237,240",
     attribution: "rgba(34,32,30,0.55)",
@@ -314,6 +339,7 @@ const CARD_THEMES: Record<MapStyle, CardTheme> = {
     foreground: "#EBE7E4",
     muted: "#A29D99",
     shadow: "rgba(0,0,0,0.4)",
+    chip: "#272320",
     logo: "white",
     fade: "45,44,51",
     attribution: "rgba(235,231,228,0.55)",
@@ -324,6 +350,7 @@ const CARD_THEMES: Record<MapStyle, CardTheme> = {
     foreground: "#22201E",
     muted: "#625E5A",
     shadow: "rgba(0,0,0,0.25)",
+    chip: "#F3EFEC",
     logo: "#22201E",
     fade: "0,0,0",
     attribution: "rgba(255,255,255,0.7)",
@@ -335,6 +362,67 @@ const ATTRIBUTION: Record<MapStyle, string> = {
   dark: "© OpenStreetMap, OpenMapTiles, OpenFreeMap",
   satellite: "© Esri, Maxar, Earthstar Geographics",
 };
+
+/** Sportarten als Chips: Icon, Name, Anzahl (Figma-Vorschlag C2). */
+const CHIP = {
+  height: 64,
+  padLeft: 20,
+  padRight: 26,
+  icon: 40,
+  gap: 10,
+  between: 14,
+  maxRows: 2,
+} as const;
+
+type Chip = { sport: string | null; label: string; count: string; width: number };
+
+/**
+ * Verteilt die Chips auf höchstens zwei Zeilen. Was nicht passt, fasst ein
+ * letzter Chip "+3 more" zusammen.
+ */
+function layoutChips(
+  ctx: CanvasRenderingContext2D,
+  sportCounts: [string, number][],
+  available: number,
+  text: TextStyle,
+): Chip[][] {
+  const widthOf = (chip: Omit<Chip, "width">) =>
+    CHIP.padLeft +
+    (chip.sport ? CHIP.icon + CHIP.gap : 6) +
+    textWidth(ctx, chip.label, text) +
+    (chip.count ? CHIP.gap + textWidth(ctx, chip.count, text) : 0) +
+    CHIP.padRight;
+  const make = (chip: Omit<Chip, "width">): Chip => ({ ...chip, width: widthOf(chip) });
+  const all = sportCounts.map(([sport, count]) =>
+    make({ sport, label: formatSportLabel(sport), count: formatCount(count) }),
+  );
+
+  const place = (chips: Chip[]) => {
+    const rows: Chip[][] = [[]];
+    let used = 0;
+    for (const chip of chips) {
+      const row = rows[rows.length - 1];
+      const needed = (row.length ? CHIP.between : 0) + chip.width;
+      if (row.length && used + needed > available) {
+        rows.push([chip]);
+        used = chip.width;
+      } else {
+        row.push(chip);
+        used += needed;
+      }
+    }
+    return rows;
+  };
+
+  for (let shown = all.length; shown > 0; shown--) {
+    const rest = all.length - shown;
+    const chips = all.slice(0, shown);
+    if (rest) chips.push(make({ sport: null, label: `+${rest} more`, count: "" }));
+    const rows = place(chips);
+    if (rows.length <= CHIP.maxRows) return rows;
+  }
+  return place(all.slice(0, 1));
+}
 
 const CARD = {
   x: 40,
@@ -416,11 +504,13 @@ async function renderCard(input: ShareInput) {
   const ctx = canvas.getContext("2d")!;
 
   const inner = CARD.width - 2 * CARD.pad;
-  const title: TextStyle = { family: FONT, size: 52, weight: 600, color: theme.foreground, line: 70 };
-  const dateLine: TextStyle = { family: FONT, size: 38, weight: 400, color: theme.muted, line: 51 };
-  const label: TextStyle = { family: FONT, size: 32, weight: 400, color: theme.muted, line: 43 };
+  // Drei Schriftgrößen: 56 für Titel und Werte, 34 für alles andere,
+  // 22 nur für die Quellenangabe der Karte.
+  const title: TextStyle = { family: FONT, size: 56, weight: 600, color: theme.foreground, line: 76 };
+  const dateLine: TextStyle = { family: FONT, size: 34, weight: 400, color: theme.muted, line: 46 };
+  const label: TextStyle = { family: FONT, size: 34, weight: 400, color: theme.muted, line: 46 };
   const value: TextStyle = { family: FONT, size: 56, weight: 600, color: theme.foreground, line: 76 };
-  const site: TextStyle = { family: FONT, size: 36, weight: 600, color: theme.foreground, line: 49 };
+  const site: TextStyle = { family: FONT, size: 34, weight: 600, color: theme.foreground, line: 46 };
 
   const titleText = shareTitle(input);
   const dateText = shareDateLine(input);
@@ -431,15 +521,25 @@ async function renderCard(input: ShareInput) {
     if (width > inner) style.size = Math.floor((style.size * inner) / width);
   }
 
-  // Card-Inhalt: Titel 70 + Datum 51, je 40 Abstand, Kennzahlen 125,
-  // Trenner 2, Fuß 49, Innenabstand oben und unten.
-  const height = CARD.pad * 2 + 70 + 51 + 40 + 125 + 40 + 2 + 40 + 49;
+  const chipText: TextStyle = { family: FONT, size: 34, weight: 400, color: theme.foreground, line: 46 };
+  const chipCount: TextStyle = { ...chipText, color: theme.muted };
+  const chipRows = layoutChips(ctx, stats.sportCounts, inner, chipText);
+  const chipsHeight =
+    chipRows.length * CHIP.height + (chipRows.length - 1) * CHIP.between;
+
+  // Card-Inhalt: Titel 76 + Datum 46, Kennzahlen 126, Chips, Fuß 46;
+  // dazwischen 40, 32 und 48, dazu der Innenabstand.
+  const height =
+    CARD.pad * 2 + 76 + 46 + 40 + 126 + 32 + chipsHeight + 48 + 46;
   const top = CARD.bottom - height;
 
-  const [mapCanvas, logo] = await Promise.all([
+  const sports = chipRows.flat().flatMap((chip) => (chip.sport ? [chip.sport] : []));
+  const [mapCanvas, logo, icons] = await Promise.all([
     renderMap(input, top),
     loadLogo(theme.logo),
+    Promise.all(sports.map((sport) => loadSportIcon(sport, theme.foreground))),
   ]);
+  const iconOf = new Map(sports.map((sport, index) => [sport, icons[index]]));
   ctx.drawImage(mapCanvas, 0, 0);
 
   // Verlauf unter der Card (Figma: ab y 938, 0 → 50 %).
@@ -467,28 +567,53 @@ async function renderCard(input: ShareInput) {
   const left = CARD.x + CARD.pad;
   let y = top + CARD.pad;
   drawText(ctx, titleText, left, y, title);
-  y += 70;
+  y += 76;
   drawText(ctx, dateText, left, y, dateLine);
-  y += 51 + 40;
+  y += 46 + 40;
 
-  // Drei Kennzahlen, verteilt wie "space between" in Figma.
-  const items: Stat[] = [stats.count, stats.distance, stats.sports];
+  // Kennzahlen mit 72 Abstand; die Sportarten stehen darunter als Chips.
+  const items: Stat[] = [stats.count, stats.distance];
+  if (stats.elevation) items.push(stats.elevation);
   const row = fitStats(ctx, items, inner, label, value, 48);
-  const gap = row.free / (items.length - 1);
+  const gap = Math.min(72, row.free / Math.max(1, items.length - 1));
   let x = left;
   items.forEach((item, index) => {
     drawText(ctx, item.label, x, y, label);
-    drawText(ctx, item.value, x, y + 49, row.value);
+    drawText(ctx, item.value, x, y + 50, row.value);
     x += row.widths[index] + gap;
   });
-  y += 125 + 40;
+  y += 126 + 32;
 
-  ctx.fillStyle = theme.border;
-  ctx.fillRect(left, y, inner, 2);
-  y += 2 + 40;
+  for (const chipRow of chipRows) {
+    let cx = left;
+    for (const chip of chipRow) {
+      // Wie das Sport-Etikett im Routen-Popup: Fläche statt Rahmen.
+      ctx.fillStyle = theme.chip;
+      ctx.beginPath();
+      ctx.roundRect(cx, y, chip.width, CHIP.height, CHIP.height / 2);
+      ctx.fill();
+      let tx = cx + CHIP.padLeft;
+      const icon = chip.sport ? iconOf.get(chip.sport) : null;
+      if (icon) {
+        ctx.drawImage(icon, tx, y + (CHIP.height - CHIP.icon) / 2, CHIP.icon, CHIP.icon);
+        tx += CHIP.icon + CHIP.gap;
+      } else {
+        tx += 6;
+      }
+      drawText(ctx, chip.label, tx, y + 9, chip.sport ? chipText : chipCount);
+      if (chip.count) {
+        tx += textWidth(ctx, chip.label, chipText) + CHIP.gap;
+        drawText(ctx, chip.count, tx, y + 9, chipCount);
+      }
+      cx += chip.width + CHIP.between;
+    }
+    y += CHIP.height + CHIP.between;
+  }
+  // Ohne Trenner: die Chips schließen den Inhalt ab, darunter der Fuß.
+  y += 48 - CHIP.between;
 
   drawText(ctx, SHARE_SITE, left, y, site);
-  ctx.drawImage(logo, left + inner - 280, y + 10.5, 280, 28);
+  ctx.drawImage(logo, left + inner - 280, y + 9, 280, 28);
 
   // Quellenangabe der Karte, klein unter der Card.
   const attribution: TextStyle = {

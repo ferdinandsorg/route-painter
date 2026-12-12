@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import { DateRangeField } from "@/components/DateRangeField";
+import { SportPicker } from "@/components/SportPicker";
 import { ConnectWithStrava, PoweredByStrava } from "@/components/StravaBrand";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/select";
 import { formatRange } from "@/lib/format";
 import { isDarkMapStyle } from "@/lib/mapStyles";
-import { formatSportLabel, SportIcon } from "@/lib/sportIcons";
+import { ALL_SPORTS, parseSports } from "@/lib/sportFilter";
+import { SportIcon } from "@/lib/sportIcons";
 import { cn } from "@/lib/utils";
 import type { MapStyle } from "@/types";
 import { Icon } from "@/components/ui/icon";
@@ -32,6 +33,8 @@ type ControlCardProps = {
   onSportChange: (value: string) => void;
   onMapStyleChange: (value: MapStyle) => void;
   onLoadRange: (range: { from: string; to: string }) => void;
+  /** Erste geladene Aktivität; nur bei "All time" gesetzt. */
+  firstActivity?: string | null;
   onLogout: () => void;
   onSaveImage: () => void;
 };
@@ -79,16 +82,6 @@ const legalPillClass =
 
 const legalLinkClass =
   "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 shrink-0 rounded-sm px-1 text-xs transition-colors outline-none focus-visible:ring-2";
-
-/** Routenzahl hinter der Sportart; steht auch im geschlossenen Feld. */
-function RouteCount({ value }: { value: number }) {
-  return (
-    <span className="text-muted-foreground ml-2 tabular-nums">
-      <span className="sr-only">, routes: </span>
-      {value}
-    </span>
-  );
-}
 
 function AccountMenu({
   athleteName,
@@ -187,17 +180,11 @@ export function ControlCard({
   onSportChange,
   onMapStyleChange,
   onLoadRange,
+  firstActivity,
   onLogout,
   onSaveImage,
 }: ControlCardProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const totalRoutes = Object.values(sportCounts).reduce((a, b) => a + b, 0);
-  // Beim Laden ist die Liste leer: die gewählte Sportart bleibt trotzdem
-  // stehen, nur die Zahlen fehlen, bis alles da ist.
-  const options =
-    sport !== "all" && !sportOptions.includes(sport)
-      ? [...sportOptions, sport].sort()
-      : sportOptions;
 
   const mapStyleSelect = (
     <Select
@@ -279,7 +266,10 @@ export function ControlCard({
         >
           <Icon name="tune" className="text-muted-foreground" />
           <span className="tabular-nums">{formatRange(from, to)}</span>
-          <SportIcon sportType={sport} className="text-muted-foreground" />
+          <SportIcon
+            sportType={parseSports(sport).length === 1 ? sport : ALL_SPORTS}
+            className="text-muted-foreground"
+          />
         </Button>
       </div>
     );
@@ -298,6 +288,7 @@ export function ControlCard({
         from={from}
         to={to}
         onLoadRange={onLoadRange}
+        firstActivity={firstActivity}
         className="flex-1 md:w-auto md:flex-none"
       />
 
@@ -312,44 +303,18 @@ export function ControlCard({
         aria-controls="route-controls"
         onClick={() => setCollapsed(true)}
       >
-        <Icon name="collapse" />
+        <Icon name="collapse" className="text-muted-foreground size-6" />
       </Button>
 
       <div className="flex w-full items-center gap-2 md:contents">
-        <Label htmlFor="sport" className="sr-only">
-          Sport
-        </Label>
-        <Select value={sport} onValueChange={onSportChange}>
-          <SelectTrigger
-            id="sport"
-            className="min-w-0 flex-1 gap-2 max-sm:[&>[data-slot=icon]:last-child]:hidden md:w-auto md:max-w-48 md:flex-none"
-          >
-            <span className="flex min-w-0 flex-1 items-center gap-2">
-              <SportIcon sportType={sport} className="text-muted-foreground" />
-              <span className="min-w-0 truncate">
-                <SelectValue placeholder="All" />
-              </span>
-            </span>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all" icon={<SportIcon sportType="all" />}>
-              All
-              {loading ? null : <RouteCount value={totalRoutes} />}
-            </SelectItem>
-            {options.map((option) => (
-              <SelectItem
-                key={option}
-                value={option}
-                icon={<SportIcon sportType={option} />}
-              >
-                {formatSportLabel(option)}
-                {loading ? null : (
-                  <RouteCount value={sportCounts[option] ?? 0} />
-                )}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SportPicker
+          value={sport}
+          options={sportOptions}
+          counts={sportCounts}
+          loading={loading}
+          onChange={onSportChange}
+          className="flex-1 md:w-auto md:max-w-56 md:flex-none"
+        />
 
         {mapStyleSelect}
 
@@ -366,7 +331,7 @@ export function ControlCard({
           title="Share image"
           onClick={onSaveImage}
         >
-          <Icon name="share" />
+          <Icon name="share" className="text-muted-foreground" />
         </Button>
 
         <AccountMenu

@@ -10,6 +10,11 @@ const dayMonthYear = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
+/** "3 May 2014" */
+export function formatDay(date: string): string {
+  return dayMonthYear.format(new Date(`${date}T00:00:00`));
+}
+
 /** "1 Sept – 4 Dec 2026", über Jahresgrenzen mit beiden Jahren. */
 export function formatRange(from: string, to: string): string {
   if (!from || !to) return "Pick a period";

@@ -363,6 +363,7 @@ function route_activities(): void
             'sport_type' => $activity['sport_type'] ?? $activity['type'] ?? '',
             'start_date' => $activity['start_date'],
             'distance' => $activity['distance'],
+            'elevation' => $activity['total_elevation_gain'] ?? null,
             'polyline' => $polyline,
         ];
     }
