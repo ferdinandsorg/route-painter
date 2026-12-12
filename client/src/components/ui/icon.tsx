@@ -12,6 +12,7 @@ import navigation from "@material-symbols/svg-500/rounded/navigation.svg";
 import openInNew from "@material-symbols/svg-500/rounded/open_in_new.svg";
 import remove from "@material-symbols/svg-500/rounded/remove.svg";
 import replay from "@material-symbols/svg-500/rounded/replay.svg";
+import iosShare from "@material-symbols/svg-500/rounded/ios_share.svg";
 import tune from "@material-symbols/svg-500/rounded/tune.svg";
 
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ const ICONS = {
   "open-in-new": openInNew,
   remove,
   replay,
+  share: iosShare,
   tune,
 } as const;
 

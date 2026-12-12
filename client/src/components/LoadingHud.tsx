@@ -15,8 +15,8 @@ type LoadingHudProps = {
 };
 
 function formatKm(km: number): string {
-  if (km < 10) return `${km.toFixed(1).replace(".", ",")} km`;
-  return `${Math.round(km).toLocaleString("de-DE")} km`;
+  if (km < 10) return `${km.toFixed(1)} km`;
+  return `${Math.round(km).toLocaleString("en-GB")} km`;
 }
 
 /**
@@ -57,14 +57,14 @@ export function LoadingHud({
   let detail: React.ReactNode;
 
   if (error) {
-    title = "Laden fehlgeschlagen";
+    title = "Loading failed";
     detail = <span className="truncate">{error}</span>;
   } else if (loadingData) {
-    title = "Lade Aktivitäten";
+    title = "Loading activities";
     detail = <span>{Math.round(dataProgress * 100)} %</span>;
   } else if (empty) {
-    title = "Keine Routen im Zeitraum";
-    detail = <span>Wähle unten einen anderen Zeitraum.</span>;
+    title = "No routes in this period";
+    detail = <span>Pick another period below.</span>;
   } else {
     title = (
       <>
@@ -72,12 +72,12 @@ export function LoadingHud({
         {busy && progress.total > progress.drawn ? (
           <span className="text-muted-foreground"> / {progress.total}</span>
         ) : null}{" "}
-        Routen
+        routes
       </>
     );
     detail = (
       <>
-        <span>Umkreis {formatKm(progress.radiusKm)}</span>
+        <span>Radius {formatKm(progress.radiusKm)}</span>
         {busy && progress.current ? (
           // Eigene Zeile, damit der Name nicht wie ein Teil des Umkreises wirkt.
           <span className="text-foreground truncate">
@@ -98,8 +98,10 @@ export function LoadingHud({
     >
       <div
         className={cn(
-          "bg-card text-card-foreground border-border rounded-xl border px-4 py-3 shadow-[0_2px_8px_var(--map-ctrl-shadow)]",
-          visible && "pointer-events-auto"
+          "bg-card text-card-foreground border-border relative rounded-xl border px-4 py-3 shadow-[0_2px_8px_var(--map-ctrl-shadow)]",
+          visible && "pointer-events-auto",
+          // Lichtstreifen am Rand, solange geladen oder gezeichnet wird.
+          busy && "border-beam"
         )}
       >
         <div className="flex items-start gap-3">
@@ -114,7 +116,7 @@ export function LoadingHud({
           {error ? (
             <Button size="sm" variant="outline" onClick={onRetry}>
               <Icon name="replay" />
-              Erneut versuchen
+              Try again
             </Button>
           ) : null}
         </div>
@@ -138,7 +140,7 @@ export function LoadingHud({
                 onClick={onSkip}
                 className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 active:text-foreground -my-1 rounded-sm px-1 py-1 text-sm transition-colors outline-none focus-visible:ring-2"
               >
-                Überspringen
+                Skip
               </button>
             ) : null}
           </div>

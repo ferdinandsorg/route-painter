@@ -22,7 +22,7 @@ export function ConnectWithStrava() {
   if (missing) {
     return (
       <Button asChild>
-        <a href="/auth">Mit Strava verbinden</a>
+        <a href="/auth">Connect with Strava</a>
       </Button>
     );
   }

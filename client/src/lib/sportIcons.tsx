@@ -114,10 +114,19 @@ export function getSportIcon(sportType: string): string {
   return SPORT_ICONS[key] ?? exercise;
 }
 
+/** Kürzere Namen, wo Stravas Bezeichnung umständlich ist. */
+const SPORT_LABELS: Record<string, string> = {
+  MountainBikeRide: "Mountain Bike",
+  EMountainBikeRide: "E-Mountain Bike",
+  EBikeRide: "E-Bike Ride",
+};
+
 export function formatSportLabel(sportType: string): string {
   if (!sportType || sportType.toLowerCase() === "all") {
-    return "Alle";
+    return "All";
   }
+  const label = SPORT_LABELS[sportType.trim()];
+  if (label) return label;
 
   return sportType
     .replace(/([a-z])([A-Z])/g, "$1 $2")

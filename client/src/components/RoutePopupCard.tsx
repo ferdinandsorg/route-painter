@@ -3,7 +3,7 @@ import { Icon } from "@/components/ui/icon";
 import type { RouteProperties } from "@/lib/routePath";
 import { formatSportLabel, SportIcon } from "@/lib/sportIcons";
 
-const dateTimeFormat = new Intl.DateTimeFormat("de-DE", {
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "long",
   timeStyle: "short",
 });
@@ -52,7 +52,7 @@ export function RoutePopupCard({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Schließen"
+          aria-label="Close"
           className="text-muted-foreground hover:text-foreground hover:bg-accent active:bg-accent focus-visible:ring-ring/50 -mt-1.5 -mr-1.5 grid size-7 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-2"
         >
           <Icon name="close" className="size-4" />
@@ -72,8 +72,8 @@ export function RoutePopupCard({
             aria-pressed={sportActive}
             title={
               sportActive
-                ? "Alle Sportarten zeigen"
-                : `Nur ${sportLabel} zeigen`
+                ? "Show all sports"
+                : `Show only ${sportLabel}`
             }
             className="focus-visible:ring-ring/50 cursor-pointer outline-none hover:opacity-80 focus-visible:ring-2 active:opacity-70"
           >

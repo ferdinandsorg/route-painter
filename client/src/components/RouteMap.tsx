@@ -26,11 +26,11 @@ import {
   ROUTE_COLOR,
   ROUTE_DIM_COLOR_DARK,
   ROUTE_DIM_COLOR_LIGHT,
+  ROUTE_FREQUENCY_WIDTH,
   ROUTE_GLOW_DARK,
   ROUTE_GLOW_LIGHT,
   ROUTE_HEAD_COLOR,
   ROUTE_HEAD_COLOR_LIGHT,
-  ROUTE_MAX_LINE_WIDTH,
   ROUTE_MIN_LINE_WIDTH,
 } from "@/lib/constants";
 import {
@@ -743,33 +743,7 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
                 "line-opacity": 1,
                 // Zoom-aware width so segments stay visible when zoomed out
                 // (tiny per-segment LineStrings otherwise look thin/broken).
-                "line-width": [
-                  "interpolate",
-                  ["linear"],
-                  ["zoom"],
-                  4,
-                  [
-                    "max",
-                    3.5,
-                    [
-                      "min",
-                      ROUTE_MAX_LINE_WIDTH,
-                      ["*", ["max", 1, ["get", "count"]], 0.55],
-                    ],
-                  ],
-                  8,
-                  [
-                    "max",
-                    ROUTE_MIN_LINE_WIDTH,
-                    ["min", ROUTE_MAX_LINE_WIDTH, ["max", 1, ["get", "count"]]],
-                  ],
-                  14,
-                  [
-                    "min",
-                    ROUTE_MAX_LINE_WIDTH,
-                    ["max", ROUTE_MIN_LINE_WIDTH, ["get", "count"]],
-                  ],
-                ],
+                "line-width": ROUTE_FREQUENCY_WIDTH,
               }}
             />
           </Source>

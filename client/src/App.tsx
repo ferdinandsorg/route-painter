@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ControlCard } from "@/components/ControlCard";
+import { ShareDialog } from "@/components/ShareDialog";
 import { LoadingHud } from "@/components/LoadingHud";
 import { RouteMap, type RouteMapHandle } from "@/components/RouteMap";
 import {
@@ -8,9 +9,11 @@ import {
   fetchActivityPages,
   fetchMe,
   logout,
+  toInputDate,
 } from "@/lib/api";
 import { DEMO_ACTIVITIES } from "@/lib/demoRoutes";
 import { isDarkMapStyle } from "@/lib/mapStyles";
+import type { ShareInput } from "@/lib/shareImage";
 import type { Activity, AnimationProgress, MapStyle } from "@/types";
 
 const MAP_STYLES: MapStyle[] = ["dark", "positron", "satellite"];
@@ -35,6 +38,15 @@ function readUrlState(defaults: { from: string; to: string }) {
     mapStyle: style && MAP_STYLES.includes(style) ? style : systemMapStyle(),
     styleChosen: !!style && MAP_STYLES.includes(style),
   };
+}
+
+/** Tag der ersten geladenen Aktivität (YYYY-MM-DD, Ortszeit). */
+function firstActivityDate(activities: Activity[]): string | null {
+  let first = Infinity;
+  for (const activity of activities) {
+    first = Math.min(first, Date.parse(activity.start_date));
+  }
+  return Number.isFinite(first) ? toInputDate(new Date(first)) : null;
 }
 
 const IDLE_PROGRESS: AnimationProgress = {
@@ -71,6 +83,7 @@ function App() {
     useState<AnimationProgress>(IDLE_PROGRESS);
   const abortRef = useRef<AbortController | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [shareInput, setShareInput] = useState<ShareInput | null>(null);
 
   // Routen je Sportart; gezählt wird nur, was eine Strecke hat und damit
   // auf der Karte landet. Sportarten ganz ohne Strecke tauchen nicht auf.
@@ -94,7 +107,7 @@ function App() {
     async (range?: { from: string; to: string }) => {
       const { from: rangeFrom, to: rangeTo } = range ?? { from, to };
       if (!rangeFrom || !rangeTo || rangeFrom > rangeTo) {
-        setLoadError("Bitte wähle einen gültigen Zeitraum.");
+        setLoadError("Please pick a valid period.");
         return;
       }
 
@@ -134,12 +147,12 @@ function App() {
         }
         if (error instanceof Error && error.message === "rate_limited") {
           setLoadError(
-            "Strava-Limit erreicht. In ein paar Minuten erneut versuchen.",
+            "Strava rate limit reached. Try again in a few minutes.",
           );
           return;
         }
         console.error(error);
-        setLoadError("Strava hat nicht geantwortet. Details in der Konsole.");
+        setLoadError("Strava didn’t respond. Details in the console.");
       } finally {
         if (abortRef.current === controller) {
           setLoading(false);
@@ -236,53 +249,14 @@ function App() {
     setMapStyle(style);
   }
 
+  const closeShare = useCallback(() => setShareInput(null), []);
+
   async function handleLogout() {
     abortRef.current?.abort();
     await logout();
     setAuthenticated(false);
     setAthleteName(null);
     setActivities([]);
-  }
-
-  function saveMapAsImage() {
-    const cardEl = document.querySelector("[data-slot='card']");
-    const fabEl = document.querySelector("[data-slot='save-fab']");
-    const controls = document.querySelector("[data-slot='map-controls']");
-
-    const previous = {
-      card: cardEl instanceof HTMLElement ? cardEl.style.visibility : "",
-      fab: fabEl instanceof HTMLElement ? fabEl.style.visibility : "",
-      controls:
-        controls instanceof HTMLElement ? controls.style.visibility : "",
-    };
-
-    if (cardEl instanceof HTMLElement) cardEl.style.visibility = "hidden";
-    if (fabEl instanceof HTMLElement) fabEl.style.visibility = "hidden";
-    if (controls instanceof HTMLElement) controls.style.visibility = "hidden";
-
-    const dataUrl = mapRef.current?.exportImage();
-
-    if (cardEl instanceof HTMLElement) cardEl.style.visibility = previous.card;
-    if (fabEl instanceof HTMLElement) fabEl.style.visibility = previous.fab;
-    if (controls instanceof HTMLElement) {
-      controls.style.visibility = previous.controls;
-    }
-
-    if (!dataUrl) {
-      window.alert("Konnte die Karte nicht als Bild speichern.");
-      return;
-    }
-
-    const timestamp = new Date();
-    const pad = (value: number) => String(value).padStart(2, "0");
-    const filename = `strava-map-${timestamp.getFullYear()}${pad(timestamp.getMonth() + 1)}${pad(timestamp.getDate())}-${pad(timestamp.getHours())}${pad(timestamp.getMinutes())}${pad(timestamp.getSeconds())}.png`;
-
-    const link = document.createElement("a");
-    link.download = filename;
-    link.href = dataUrl;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   }
 
   return (
@@ -330,8 +304,26 @@ function App() {
           void loadRoutes(range);
         }}
         onLogout={handleLogout}
-        onSaveImage={saveMapAsImage}
+        onSaveImage={() =>
+          setShareInput({
+            activities:
+              sport === "all"
+                ? activities
+                : activities.filter(
+                    (activity) =>
+                      activity.sport_type.toLowerCase() === sport.toLowerCase()
+                  ),
+            from,
+            to,
+            mapStyle,
+            firstActivity: firstActivityDate(activities),
+          })
+        }
       />
+
+      {shareInput ? (
+        <ShareDialog input={shareInput} onClose={closeShare} />
+      ) : null}
     </div>
   );
 }

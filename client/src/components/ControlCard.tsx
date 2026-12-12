@@ -39,7 +39,7 @@ type ControlCardProps = {
 const MAP_STYLE_LABELS: Record<MapStyle, string> = {
   dark: "Dark Map",
   positron: "Light Map",
-  satellite: "Satellit",
+  satellite: "Satellite",
 };
 
 function initials(name: string | null): string {
@@ -84,7 +84,7 @@ const legalLinkClass =
 function RouteCount({ value }: { value: number }) {
   return (
     <span className="text-muted-foreground ml-2 tabular-nums">
-      <span className="sr-only">, Routen: </span>
+      <span className="sr-only">, routes: </span>
       {value}
     </span>
   );
@@ -125,7 +125,7 @@ function AccountMenu({
       <Button
         variant="ghost"
         size="icon"
-        aria-label={`Konto: ${athleteName || "Athlete"}`}
+        aria-label={`Account: ${athleteName || "Athlete"}`}
         aria-expanded={open}
         aria-controls="account-menu"
         onClick={() => setOpen((value) => !value)}
@@ -141,7 +141,7 @@ function AccountMenu({
           <div className="flex items-center gap-3">
             <Avatar name={athleteName} src={athleteAvatar} />
             <div className="min-w-0">
-              <p className="text-muted-foreground text-xs">Eingeloggt als</p>
+              <p className="text-muted-foreground text-xs">Signed in as</p>
               <p className="truncate text-sm font-semibold">
                 {athleteName || "Athlete"}
               </p>
@@ -154,16 +154,16 @@ function AccountMenu({
             onClick={onLogout}
           >
             <Icon name="logout" />
-            Logout
+            Log out
           </Button>
           <div className="border-border mt-3 flex items-center justify-between gap-3 border-t pt-3">
             <PoweredByStrava dark={dark} className="h-3" />
             <div className="flex items-center gap-1">
               <a href="/impressum" className={legalLinkClass}>
-                Impressum
+                Imprint
               </a>
               <a href="/datenschutz" className={legalLinkClass}>
-                Datenschutz
+                Privacy
               </a>
             </div>
           </div>
@@ -206,7 +206,7 @@ export function ControlCard({
     >
       <SelectTrigger
         id="map-style"
-        aria-label="Kartenstil"
+        aria-label="Map style"
         className="w-auto shrink-0 gap-2 max-sm:[&>[data-slot=icon]:last-child]:hidden"
       >
         <span className="flex min-w-0 items-center gap-2">
@@ -240,10 +240,10 @@ export function ControlCard({
         >
           <div className="flex min-w-0 flex-col gap-0.5">
             <h1 className="text-lg leading-snug font-semibold text-balance">
-              Deine Routen auf einer Karte
+              All your routes on one map
             </h1>
             <p className="text-muted-foreground text-sm">
-              Verbinde Strava und wähle einen Zeitraum.
+              Connect Strava and pick a period.
             </p>
           </div>
           <div className="shrink-0">
@@ -252,14 +252,14 @@ export function ControlCard({
         </div>
         <div className="flex w-full items-center justify-between gap-2">
           <span className="text-muted-foreground px-1 text-xs [text-shadow:0_0_3px_var(--background),0_0_6px_var(--background)]">
-            Im Hintergrund laufen Beispielrouten.
+            Sample routes in the background.
           </span>
           <div className="flex items-center gap-2">
             <a href="/impressum" className={legalPillClass}>
-              Impressum
+              Imprint
             </a>
             <a href="/datenschutz" className={legalPillClass}>
-              Datenschutz
+              Privacy
             </a>
           </div>
         </div>
@@ -274,7 +274,7 @@ export function ControlCard({
           variant="ghost"
           className="h-10 gap-2.5 px-3 font-semibold"
           aria-expanded={false}
-          aria-label={`Leiste aufklappen: ${formatRange(from, to)}`}
+          aria-label={`Expand controls: ${formatRange(from, to)}`}
           onClick={() => setCollapsed(false)}
         >
           <Icon name="tune" className="text-muted-foreground" />
@@ -306,8 +306,8 @@ export function ControlCard({
         variant="secondary"
         size="icon"
         className="shrink-0 md:order-last"
-        aria-label="Leiste einklappen"
-        title="Leiste einklappen"
+        aria-label="Collapse controls"
+        title="Collapse controls"
         aria-expanded
         aria-controls="route-controls"
         onClick={() => setCollapsed(true)}
@@ -317,7 +317,7 @@ export function ControlCard({
 
       <div className="flex w-full items-center gap-2 md:contents">
         <Label htmlFor="sport" className="sr-only">
-          Sportart
+          Sport
         </Label>
         <Select value={sport} onValueChange={onSportChange}>
           <SelectTrigger
@@ -327,13 +327,13 @@ export function ControlCard({
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <SportIcon sportType={sport} className="text-muted-foreground" />
               <span className="min-w-0 truncate">
-                <SelectValue placeholder="Alle" />
+                <SelectValue placeholder="All" />
               </span>
             </span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all" icon={<SportIcon sportType="all" />}>
-              Alle
+              All
               {loading ? null : <RouteCount value={totalRoutes} />}
             </SelectItem>
             {options.map((option) => (
@@ -362,11 +362,11 @@ export function ControlCard({
           data-slot="save-fab"
           variant="secondary"
           size="icon"
-          aria-label="Als Bild speichern"
-          title="Als Bild speichern"
+          aria-label="Share image"
+          title="Share image"
           onClick={onSaveImage}
         >
-          <Icon name="download" />
+          <Icon name="share" />
         </Button>
 
         <AccountMenu

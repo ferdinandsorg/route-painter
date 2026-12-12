@@ -22,7 +22,7 @@ export function toEpochSecondsLocalEnd(dateStr: string): number {
 
 export async function fetchMe(): Promise<MeResponse> {
   const res = await fetch("/api/me", { credentials: "include" });
-  if (!res.ok) throw new Error("Session konnte nicht geladen werden.");
+  if (!res.ok) throw new Error("Could not load the session.");
   return res.json();
 }
 
@@ -49,7 +49,8 @@ export async function* fetchActivityPages(
   const before = toEpochSecondsLocalEnd(to);
   const span = Math.max(1, before - after);
 
-  for (let page = 1; page <= 50; page++) {
+  // Bis zu 10.000 Aktivitäten, genug auch für "All time".
+  for (let page = 1; page <= 100; page++) {
     const params = new URLSearchParams({
       after: String(after),
       before: String(before),
@@ -64,7 +65,7 @@ export async function* fetchActivityPages(
 
     if (res.status === 401) throw new Error("not_authenticated");
     if (res.status === 429) throw new Error("rate_limited");
-    if (!res.ok) throw new Error("Fehler beim Laden der Routen.");
+    if (!res.ok) throw new Error("Could not load the routes.");
 
     const data: {
       activities?: Activity[];

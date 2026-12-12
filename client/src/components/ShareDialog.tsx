@@ -1,0 +1,179 @@
+import { useEffect, useRef, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import {
+  renderShareImage,
+  shareFileName,
+  type ShareInput,
+  type ShareVariant,
+} from "@/lib/shareImage";
+import { cn } from "@/lib/utils";
+
+type ShareDialogProps = {
+  input: ShareInput;
+  onClose: () => void;
+};
+
+type Preview = { blob: Blob; url: string };
+
+const VARIANTS: { id: ShareVariant; label: string }[] = [
+  { id: "card", label: "Map with card" },
+  { id: "sticker", label: "Transparent sticker" },
+];
+
+/** Schachbrett hinter dem transparenten Bild, wie bei Strava. */
+const CHECKER =
+  "bg-[conic-gradient(#3a3a3a_25%,#2a2a2a_0_50%,#3a3a3a_0_75%,#2a2a2a_0)] bg-[length:24px_24px]";
+
+/**
+ * Zeigt beide Teilen-Bilder nebeneinander; eins wird gewählt und dann
+ * gespeichert oder (wo das Gerät es kann) direkt geteilt.
+ */
+export function ShareDialog({ input, onClose }: ShareDialogProps) {
+  const [selected, setSelected] = useState<ShareVariant>("card");
+  const [previews, setPreviews] = useState<Partial<Record<ShareVariant, Preview>>>({});
+  const [failed, setFailed] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const urls: string[] = [];
+    setPreviews({});
+    setFailed(false);
+    // Nacheinander: die Karte rendert eine eigene, unsichtbare Karte.
+    (async () => {
+      for (const { id } of [...VARIANTS].reverse()) {
+        try {
+          const blob = await renderShareImage(id, input);
+          if (cancelled) return;
+          const url = URL.createObjectURL(blob);
+          urls.push(url);
+          setPreviews((prev) => ({ ...prev, [id]: { blob, url } }));
+        } catch (error) {
+          console.error(error);
+          if (!cancelled) setFailed(true);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [input]);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const current = previews[selected];
+  const fileName = shareFileName(selected, input);
+  const file = current
+    ? new File([current.blob], fileName, { type: "image/png" })
+    : null;
+  const canShare =
+    !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+
+  function download() {
+    if (!current) return;
+    const link = document.createElement("a");
+    link.href = current.url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  async function share() {
+    if (!file) return;
+    try {
+      await navigator.share({ files: [file] });
+    } catch (error) {
+      // Abbrechen im Teilen-Menü ist kein Fehler.
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        console.error(error);
+      }
+    }
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="share-title"
+      className="fixed inset-0 z-[2000] flex flex-col bg-black/85 text-white backdrop-blur-sm"
+    >
+      <div className="flex items-center justify-between gap-4 px-4 pt-4 md:px-6">
+        <h2 id="share-title" className="text-lg font-semibold">
+          Share image
+        </h2>
+        <button
+          ref={closeRef}
+          type="button"
+          aria-label="Close"
+          onClick={onClose}
+          className="flex size-11 items-center justify-center rounded-full bg-white/10 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+
+      <div
+        role="radiogroup"
+        aria-label="Choose an image"
+        className="mx-auto grid min-h-0 w-full max-w-3xl flex-1 grid-cols-2 items-center gap-4 px-4 py-6 md:gap-8 md:px-6"
+      >
+        {VARIANTS.map(({ id, label }) => {
+          const preview = previews[id];
+          const active = selected === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              aria-label={label}
+              onClick={() => setSelected(id)}
+              className={cn(
+                "relative mx-auto aspect-[9/16] max-h-full w-full max-w-[22rem] overflow-hidden rounded-2xl outline-none ring-offset-4 ring-offset-black transition-shadow focus-visible:ring-2 focus-visible:ring-white/60",
+                active ? "ring-4 ring-white" : "ring-0",
+                id === "sticker" ? CHECKER : "bg-white/5",
+              )}
+            >
+              {preview ? (
+                <img src={preview.url} alt="" className="size-full object-contain" />
+              ) : (
+                <span className="absolute inset-0 flex items-center justify-center text-sm text-white/60">
+                  {failed ? "Couldn’t create the image" : "Creating …"}
+                </span>
+              )}
+              {active ? (
+                <span className="absolute top-3 right-3 flex size-7 items-center justify-center rounded-full bg-white text-black">
+                  <Icon name="check" className="size-5" />
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex justify-center gap-3 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-6">
+        <Button variant="secondary" size="lg" disabled={!current} onClick={download}>
+          <Icon name="download" />
+          Save
+        </Button>
+        {canShare ? (
+          <Button size="lg" onClick={share}>
+            <Icon name="share" />
+            Share
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

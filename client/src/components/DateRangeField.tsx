@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { DayPicker, type ChevronProps } from "react-day-picker";
-import { de } from "react-day-picker/locale";
+import { enGB } from "react-day-picker/locale";
 import "react-day-picker/style.css";
 
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { toInputDate } from "@/lib/api";
+import { ALL_TIME_FROM } from "@/lib/constants";
 import { formatRange } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -23,15 +24,16 @@ type Preset = { label: string; from: () => Date };
 type Draft = { from: string; to: string | null };
 
 const PRESETS: Preset[] = [
-  { label: "30 Tage", from: () => shift({ days: -30 }) },
-  { label: "3 Monate", from: () => shift({ months: -3 }) },
-  { label: "6 Monate", from: () => shift({ months: -6 }) },
-  { label: "12 Monate", from: () => shift({ months: -12 }) },
-  { label: "Dieses Jahr", from: () => new Date(new Date().getFullYear(), 0, 1) },
+  { label: "30 days", from: () => shift({ days: -30 }) },
+  { label: "3 months", from: () => shift({ months: -3 }) },
+  { label: "6 months", from: () => shift({ months: -6 }) },
+  { label: "12 months", from: () => shift({ months: -12 }) },
+  { label: "This year", from: () => new Date(new Date().getFullYear(), 0, 1) },
+  { label: "All time", from: () => parseDate(ALL_TIME_FROM)! },
 ];
 
 /** Strava gibt es seit 2009; früher muss der Kalender nicht zurück. */
-const START_MONTH = new Date(2009, 0, 1);
+const START_MONTH = new Date(`${ALL_TIME_FROM}T00:00:00`);
 
 function shift({ days = 0, months = 0 }: { days?: number; months?: number }) {
   const date = new Date();
@@ -193,7 +195,7 @@ export function DateRangeField({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="date-range-popover"
-        aria-label={`Zeitraum: ${formatRange(from, to)}`}
+        aria-label={`Period: ${formatRange(from, to)}`}
         onClick={() => (open ? closeOrLoad() : openPopover())}
         className="border-input bg-input text-foreground hover:bg-accent focus-visible:ring-ring/50 focus-visible:border-ring active:bg-accent flex h-10 w-full min-w-0 items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
       >
@@ -214,7 +216,7 @@ export function DateRangeField({
         <div
           id="date-range-popover"
           role="dialog"
-          aria-label="Zeitraum wählen"
+          aria-label="Pick a period"
           className="bg-popover text-popover-foreground border-border absolute bottom-full left-0 mb-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border p-3 shadow-[0_2px_8px_var(--map-ctrl-shadow)]"
         >
           <div className="flex flex-wrap gap-1.5">
@@ -250,7 +252,7 @@ export function DateRangeField({
           >
             <DayPicker
               mode="range"
-              locale={de}
+              locale={enGB}
               weekStartsOn={1}
               captionLayout="dropdown"
               startMonth={START_MONTH}
@@ -276,7 +278,7 @@ export function DateRangeField({
             >
               {complete
                 ? formatRange(draft.from, draft.to ?? "")
-                : "Ende wählen"}
+                : "Pick an end date"}
             </p>
             {/* Auch ohne Änderung aktiv: lädt den Zeitraum dann neu. */}
             <Button
@@ -284,7 +286,7 @@ export function DateRangeField({
               disabled={!draft.to}
               onClick={() => draft.to && load({ from: draft.from, to: draft.to })}
             >
-              Routen laden
+              Load routes
             </Button>
           </div>
         </div>

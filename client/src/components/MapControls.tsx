@@ -42,8 +42,8 @@ export function MapControls() {
       <div className="bg-card border-border flex flex-col overflow-hidden rounded-xl border shadow-[0_2px_8px_var(--map-ctrl-shadow)]">
         <button
           type="button"
-          aria-label="Hineinzoomen"
-          title="Hineinzoomen"
+          aria-label="Zoom in"
+          title="Zoom in"
           className={buttonClass}
           onClick={() => map?.zoomIn()}
         >
@@ -52,8 +52,8 @@ export function MapControls() {
         <span className="bg-border mx-2 h-px" aria-hidden="true" />
         <button
           type="button"
-          aria-label="Herauszoomen"
-          title="Herauszoomen"
+          aria-label="Zoom out"
+          title="Zoom out"
           className={buttonClass}
           onClick={() => map?.zoomOut()}
         >
@@ -64,8 +64,8 @@ export function MapControls() {
       {rotated ? (
         <button
           type="button"
-          aria-label="Karte nach Norden ausrichten"
-          title="Nach Norden ausrichten"
+          aria-label="Point the map north"
+          title="Point north"
           className={cn(
             buttonClass,
             "bg-card border-border rounded-xl border shadow-[0_2px_8px_var(--map-ctrl-shadow)]"
