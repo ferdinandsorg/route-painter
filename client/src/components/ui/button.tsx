@@ -17,6 +17,9 @@ const buttonVariants = cva(
           "border border-border bg-card hover:bg-accent hover:text-accent-foreground active:bg-secondary",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-accent active:bg-secondary/70",
+        // Wie die Eingabefelder der Leiste (Datum, Sportart, Karte).
+        field:
+          "border border-input bg-input text-foreground hover:bg-accent active:bg-accent",
         ghost:
           "hover:bg-accent hover:text-accent-foreground active:bg-secondary",
         link: "text-primary underline-offset-4 hover:underline",

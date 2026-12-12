@@ -47,13 +47,34 @@ export function ConnectWithStrava() {
 /** "Powered by Strava", getrennt vom App-Namen und kleiner als dieser. */
 export function PoweredByStrava({
   dark = false,
+  mono = false,
   className,
 }: {
   dark?: boolean;
+  /** Einfarbig in der Textfarbe (currentColor) statt Orange/Weiß. */
+  mono?: boolean;
   className?: string;
 }) {
   const [missing, setMissing] = useState(false);
   if (missing) return null;
+
+  if (mono) {
+    return (
+      <span
+        role="img"
+        aria-label="Powered by Strava"
+        className={cn("block aspect-[365/37] h-4 bg-current", className)}
+        style={{
+          maskImage: `url(${POWERED_BY.dark})`,
+          WebkitMaskImage: `url(${POWERED_BY.dark})`,
+          maskSize: "contain",
+          WebkitMaskSize: "contain",
+          maskRepeat: "no-repeat",
+          WebkitMaskRepeat: "no-repeat",
+        }}
+      />
+    );
+  }
 
   return (
     <img

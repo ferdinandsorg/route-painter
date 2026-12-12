@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { ControlCard } from "@/components/ControlCard";
 import { ShareDialog } from "@/components/ShareDialog";
@@ -255,7 +256,31 @@ function App() {
 
   function handleMapStyleChange(style: MapStyle) {
     styleChosen.current = true;
-    setMapStyle(style);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || reduce || style === mapStyle) {
+      setMapStyle(style);
+      return;
+    }
+    // Neuer Stil wächst als Kreis aus dem Ebenen-Knopf.
+    const origin = document
+      .querySelector('[aria-label="Map style"]')
+      ?.getBoundingClientRect();
+    const x = origin ? origin.left + origin.width / 2 : window.innerWidth / 2;
+    const y = origin ? origin.top + origin.height / 2 : window.innerHeight;
+    const radius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+    const root = document.documentElement.style;
+    root.setProperty("--vt-x", `${x}px`);
+    root.setProperty("--vt-y", `${y}px`);
+    root.setProperty("--vt-r", `${radius}px`);
+    // Nicht auf die Karte warten: während des Übergangs hält der Browser das
+    // Bild an, die Karte zeichnet dann gar nicht. Der neue Stil baut sich
+    // live im wachsenden Kreis auf.
+    document.startViewTransition(() => {
+      flushSync(() => setMapStyle(style));
+    });
   }
 
   const closeShare = useCallback(() => setShareInput(null), []);
@@ -301,7 +326,9 @@ function App() {
         from={from}
         to={to}
         firstActivity={
-          !demo && from <= ALL_TIME_FROM ? firstActivityDate(activities) : null
+          !demo && !loading && from <= ALL_TIME_FROM
+            ? firstActivityDate(activities)
+            : null
         }
         sport={sport}
         sportOptions={sportOptions}

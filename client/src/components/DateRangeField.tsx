@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { toInputDate } from "@/lib/api";
 import { ALL_TIME_FROM } from "@/lib/constants";
-import { formatDay, formatRange } from "@/lib/format";
+import { formatRange } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type DateRangeFieldProps = {
@@ -198,18 +198,18 @@ export function DateRangeField({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="date-range-popover"
-        aria-label={`Period: ${formatRange(from, to)}`}
+        aria-label={`Period: ${formatRange(from, to, firstActivity)}`}
         onClick={() => (open ? closeOrLoad() : openPopover())}
         className="border-input bg-input text-foreground hover:bg-accent focus-visible:ring-ring/50 focus-visible:border-ring active:bg-accent flex h-10 w-full min-w-0 items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
       >
         <Icon name="calendar" className="text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate text-left tabular-nums">
-          {formatRange(from, to)}
+          {formatRange(from, to, firstActivity)}
         </span>
         <Icon
           name="arrow-down"
           className={cn(
-            "opacity-60 transition-transform motion-reduce:transition-none",
+            "text-muted-foreground transition-transform motion-reduce:transition-none",
             open && "rotate-180"
           )}
         />
@@ -279,11 +279,9 @@ export function DateRangeField({
               className="text-muted-foreground min-w-0 flex-1 truncate text-sm tabular-nums"
               aria-live="polite"
             >
-              {!complete
-                ? "Pick an end date"
-                : draft.from <= ALL_TIME_FROM && firstActivity
-                  ? `Since ${formatDay(firstActivity)}`
-                  : formatRange(draft.from, draft.to ?? "")}
+              {complete
+                ? formatRange(draft.from, draft.to ?? "", firstActivity)
+                : "Pick an end date"}
             </p>
             {/* Auch ohne Änderung aktiv: lädt den Zeitraum dann neu. */}
             <Button

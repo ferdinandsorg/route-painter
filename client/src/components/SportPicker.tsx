@@ -140,7 +140,7 @@ export function SportPicker({
         <Icon
           name="arrow-down"
           className={cn(
-            "ml-auto opacity-60 transition-transform motion-reduce:transition-none",
+            "text-muted-foreground ml-auto transition-transform motion-reduce:transition-none",
             open && "rotate-180"
           )}
         />

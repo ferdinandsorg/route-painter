@@ -87,7 +87,9 @@ async function loadLogo(color: string) {
 async function loadSportIcon(sportType: string, color: string) {
   const svg = await (await fetch(getSportIcon(sportType))).text();
   // Eigene Icons sind schwarz (#000) gezeichnet, Material-SVGs ohne Farbe.
-  let tinted = svg.replaceAll('"#000"', `"${color}"`);
+  // Im Build bettet Vite kleine SVGs als Daten-URL mit einfachen
+  // Anführungszeichen ein, daher beide Varianten.
+  let tinted = svg.replace(/(["'])#000\1/g, `$1${color}$1`);
   if (!/^<svg[^>]*\sfill=/.test(tinted)) {
     tinted = tinted.replace("<svg ", `<svg fill="${color}" `);
   }

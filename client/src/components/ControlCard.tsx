@@ -12,7 +12,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatRange } from "@/lib/format";
-import { isDarkMapStyle } from "@/lib/mapStyles";
 import { ALL_SPORTS, parseSports } from "@/lib/sportFilter";
 import { SportIcon } from "@/lib/sportIcons";
 import { cn } from "@/lib/utils";
@@ -86,12 +85,10 @@ const legalLinkClass =
 function AccountMenu({
   athleteName,
   athleteAvatar,
-  dark,
   onLogout,
 }: {
   athleteName: string | null;
   athleteAvatar: string | null;
-  dark: boolean;
   onLogout: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -113,8 +110,10 @@ function AccountMenu({
     };
   }, [open]);
 
+  // Bewusst nicht "relative": das Menü richtet sich an der Leiste aus,
+  // wie Datum und Sportart.
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef}>
       <Button
         variant="ghost"
         size="icon"
@@ -129,29 +128,29 @@ function AccountMenu({
       {open ? (
         <div
           id="account-menu"
-          className="bg-popover text-popover-foreground border-border absolute right-0 bottom-full mb-3 w-60 rounded-xl border p-3 shadow-[0_2px_8px_var(--map-ctrl-shadow)]"
+          className="bg-popover text-popover-foreground border-border absolute right-0 bottom-full mb-1.5 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border p-3 shadow-[0_2px_8px_var(--map-ctrl-shadow)]"
         >
           <div className="flex items-center gap-3">
             <Avatar name={athleteName} src={athleteAvatar} />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-muted-foreground text-xs">Signed in as</p>
               <p className="truncate text-sm font-semibold">
                 {athleteName || "Athlete"}
               </p>
             </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Log out"
+              title="Log out"
+              className="text-muted-foreground hover:text-foreground"
+              onClick={onLogout}
+            >
+              <Icon name="logout" />
+            </Button>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3 w-full"
-            onClick={onLogout}
-          >
-            <Icon name="logout" />
-            Log out
-          </Button>
           <div className="border-border mt-3 flex items-center justify-between gap-3 border-t pt-3">
-            <PoweredByStrava dark={dark} className="h-3" />
-            <div className="flex items-center gap-1">
+            <div className="-ml-1 flex items-center gap-1">
               <a href="/impressum" className={legalLinkClass}>
                 Imprint
               </a>
@@ -159,6 +158,7 @@ function AccountMenu({
                 Privacy
               </a>
             </div>
+            <PoweredByStrava mono className="text-muted-foreground h-3" />
           </div>
         </div>
       ) : null}
@@ -185,11 +185,26 @@ export function ControlCard({
   onSaveImage,
 }: ControlCardProps) {
   const [collapsed, setCollapsed] = useState(false);
+  // Abstand der Stil-Liste so wählen, dass sie wie die anderen Popover
+  // 5 px über der Leiste steht, egal in welcher Zeile der Knopf sitzt.
+  const [styleOffset, setStyleOffset] = useState(5);
 
   const mapStyleSelect = (
     <Select
       value={mapStyle}
       onValueChange={(value) => onMapStyleChange(value as MapStyle)}
+      onOpenChange={(open) => {
+        if (!open) return;
+        const trigger = document.getElementById("map-style");
+        const bar = trigger?.closest<HTMLElement>("[data-slot=card]");
+        if (trigger && bar) {
+          setStyleOffset(
+            trigger.getBoundingClientRect().top -
+              bar.getBoundingClientRect().top +
+              5,
+          );
+        }
+      }}
     >
       <SelectTrigger
         id="map-style"
@@ -203,7 +218,12 @@ export function ControlCard({
           </span>
         </span>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent
+        side="top"
+        align="start"
+        sideOffset={styleOffset}
+        className="border-border rounded-xl p-0.5 shadow-[0_2px_8px_var(--map-ctrl-shadow)] data-[side=top]:translate-y-0"
+      >
         {(Object.keys(MAP_STYLE_LABELS) as MapStyle[]).map((value) => (
           <SelectItem key={value} value={value}>
             {MAP_STYLE_LABELS[value]}
@@ -261,11 +281,11 @@ export function ControlCard({
           variant="ghost"
           className="h-10 gap-2.5 px-3 font-semibold"
           aria-expanded={false}
-          aria-label={`Expand controls: ${formatRange(from, to)}`}
+          aria-label={`Expand controls: ${formatRange(from, to, firstActivity)}`}
           onClick={() => setCollapsed(false)}
         >
           <Icon name="tune" className="text-muted-foreground" />
-          <span className="tabular-nums">{formatRange(from, to)}</span>
+          <span className="tabular-nums">{formatRange(from, to, firstActivity)}</span>
           <SportIcon
             sportType={parseSports(sport).length === 1 ? sport : ALL_SPORTS}
             className="text-muted-foreground"
@@ -294,7 +314,7 @@ export function ControlCard({
 
       {/* mobil neben dem Zeitraum, am Desktop ganz rechts */}
       <Button
-        variant="secondary"
+        variant="field"
         size="icon"
         className="shrink-0 md:order-last"
         aria-label="Collapse controls"
@@ -325,10 +345,11 @@ export function ControlCard({
 
         <Button
           data-slot="save-fab"
-          variant="secondary"
+          variant="field"
           size="icon"
           aria-label="Share image"
           title="Share image"
+          disabled={loading}
           onClick={onSaveImage}
         >
           <Icon name="share" className="text-muted-foreground" />
@@ -337,7 +358,6 @@ export function ControlCard({
         <AccountMenu
           athleteName={athleteName}
           athleteAvatar={athleteAvatar}
-          dark={isDarkMapStyle(mapStyle)}
           onLogout={onLogout}
         />
       </div>

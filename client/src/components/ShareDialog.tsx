@@ -22,6 +22,13 @@ const VARIANTS: { id: ShareVariant; label: string }[] = [
   { id: "sticker", label: "Transparent sticker" },
 ];
 
+/**
+ * Knöpfe auf dem dunklen Schleier: immer hell auf dunkel, egal ob die
+ * Oberfläche gerade hell oder dunkel ist (wie der Schließen-Knopf).
+ */
+const DIALOG_BUTTON =
+  "bg-white/10 text-white hover:bg-white/20 hover:text-white active:bg-white/25";
+
 /** Schachbrett hinter dem transparenten Bild, wie bei Strava. */
 const CHECKER =
   "bg-[conic-gradient(#3a3a3a_25%,#2a2a2a_0_50%,#3a3a3a_0_75%,#2a2a2a_0)] bg-[length:24px_24px]";
@@ -35,6 +42,38 @@ export function ShareDialog({ input, onClose }: ShareDialogProps) {
   const [previews, setPreviews] = useState<Partial<Record<ShareVariant, Preview>>>({});
   const [failed, setFailed] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+
+  // Auf schmalen Bildschirmen liegen die Bilder in einem Wischstreifen:
+  // gewählt ist das Bild, das gerade in der Mitte steht.
+  function onStripScroll() {
+    const strip = stripRef.current;
+    if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+    const center = strip.scrollLeft + strip.clientWidth / 2;
+    let best: ShareVariant = selected;
+    let bestDistance = Infinity;
+    for (const child of Array.from(strip.children) as HTMLElement[]) {
+      const distance = Math.abs(child.offsetLeft + child.offsetWidth / 2 - center);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = child.dataset.variant as ShareVariant;
+      }
+    }
+    if (best !== selected) setSelected(best);
+  }
+
+  function choose(id: ShareVariant, element: HTMLElement) {
+    setSelected(id);
+    const strip = stripRef.current;
+    if (strip && strip.scrollWidth > strip.clientWidth) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      element.scrollIntoView({
+        behavior: reduce ? "auto" : "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -124,16 +163,18 @@ export function ShareDialog({ input, onClose }: ShareDialogProps) {
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="flex size-11 items-center justify-center rounded-full bg-white/10 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
+          className="flex size-11 items-center justify-center rounded-full bg-white/10 outline-none hover:bg-white/20 active:bg-white/25 focus-visible:ring-2 focus-visible:ring-white"
         >
           <Icon name="close" />
         </button>
       </div>
 
       <div
+        ref={stripRef}
         role="radiogroup"
         aria-label="Choose an image"
-        className="mx-auto grid min-h-0 w-full max-w-3xl flex-1 grid-cols-2 items-center gap-4 px-4 py-6 md:gap-8 md:px-6"
+        onScroll={onStripScroll}
+        className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 snap-x snap-mandatory items-center gap-3 overflow-x-auto px-[max(1rem,calc((100%-var(--share-w))/2))] py-6 [--share-w:min(80vw,calc((100dvh-12rem)*9/16))] [scrollbar-width:none] md:grid md:snap-none md:grid-cols-2 md:gap-8 md:overflow-visible md:px-6 [&::-webkit-scrollbar]:hidden"
       >
         {VARIANTS.map(({ id, label }) => {
           const preview = previews[id];
@@ -145,9 +186,10 @@ export function ShareDialog({ input, onClose }: ShareDialogProps) {
               role="radio"
               aria-checked={active}
               aria-label={label}
-              onClick={() => setSelected(id)}
+              data-variant={id}
+              onClick={(event) => choose(id, event.currentTarget)}
               className={cn(
-                "relative mx-auto aspect-[9/16] max-h-full w-full max-w-[22rem] overflow-hidden rounded-2xl outline-none ring-offset-4 ring-offset-black transition-shadow focus-visible:ring-2 focus-visible:ring-white/60",
+                "relative mx-auto aspect-[9/16] w-[var(--share-w)] shrink-0 snap-center overflow-hidden md:max-h-full md:w-full md:max-w-[22rem] rounded-2xl outline-none ring-offset-4 ring-offset-black transition-shadow focus-visible:ring-2 focus-visible:ring-white/60",
                 active ? "ring-4 ring-white" : "ring-0",
                 id === "sticker" ? CHECKER : "bg-white/5",
               )}
@@ -171,13 +213,25 @@ export function ShareDialog({ input, onClose }: ShareDialogProps) {
 
       <div className="flex justify-center gap-3 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-6">
         {shareOnly ? null : (
-          <Button variant="secondary" size="lg" disabled={!current} onClick={download}>
+          <Button
+            variant="ghost"
+            size="lg"
+            className={DIALOG_BUTTON}
+            disabled={!current}
+            onClick={download}
+          >
             <Icon name="download" />
             Save
           </Button>
         )}
         {canShare ? (
-          <Button size="lg" className={cn(shareOnly && "w-full max-w-sm")} onClick={share}>
+          <Button
+            variant="ghost"
+            size="lg"
+            className={cn(DIALOG_BUTTON, shareOnly && "w-full max-w-sm")}
+            disabled={!current}
+            onClick={share}
+          >
             <Icon name="share" />
             Share
           </Button>

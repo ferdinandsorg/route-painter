@@ -54,7 +54,9 @@ export function LoadingHud({
   const showBar = !error && !empty;
 
   let title: React.ReactNode;
-  let detail: React.ReactNode;
+  let detail: React.ReactNode = null;
+  // Rechts neben dem Titel, in derselben Zeile (Umkreis der Routen).
+  let aside: React.ReactNode = null;
 
   if (error) {
     title = "Loading failed";
@@ -75,24 +77,20 @@ export function LoadingHud({
         routes
       </>
     );
-    detail = (
-      <>
-        <span>Radius {formatKm(progress.radiusKm)}</span>
-        {busy && progress.current ? (
-          // Eigene Zeile, damit der Name nicht wie ein Teil des Umkreises wirkt.
-          <span className="text-foreground truncate">
-            {progress.current.name}
-          </span>
-        ) : null}
-      </>
-    );
+    aside = <>Radius {formatKm(progress.radiusKm)}</>;
+    detail =
+      busy && progress.current ? (
+        <span className="text-foreground truncate">
+          {progress.current.name}
+        </span>
+      ) : null;
   }
 
   return (
     <div
       aria-live="polite"
       className={cn(
-        "pointer-events-none fixed top-3 left-1/2 z-[1000] w-[min(360px,calc(100%-1.5rem))] -translate-x-1/2 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none md:top-4",
+        "pointer-events-none fixed top-3 left-1/2 z-[1000] w-[min(calc(100%-1.5rem),30rem)] md:w-[360px] -translate-x-1/2 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none md:top-4",
         visible ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"
       )}
     >
@@ -106,12 +104,21 @@ export function LoadingHud({
       >
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-base leading-snug font-semibold tabular-nums">
-              {title}
-            </p>
-            <p className="text-muted-foreground flex min-w-0 flex-col text-sm tabular-nums">
-              {detail}
-            </p>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="min-w-0 truncate text-base leading-snug font-semibold tabular-nums">
+                {title}
+              </p>
+              {aside ? (
+                <p className="text-muted-foreground shrink-0 text-sm tabular-nums">
+                  {aside}
+                </p>
+              ) : null}
+            </div>
+            {detail ? (
+              <p className="text-muted-foreground flex min-w-0 flex-col text-sm tabular-nums">
+                {detail}
+              </p>
+            ) : null}
           </div>
           {error ? (
             <Button size="sm" variant="outline" onClick={onRetry}>
@@ -138,7 +145,7 @@ export function LoadingHud({
               <button
                 type="button"
                 onClick={onSkip}
-                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 active:text-foreground -my-1 rounded-sm px-1 py-1 text-sm transition-colors outline-none focus-visible:ring-2"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 active:text-foreground -my-1 -mr-1 rounded-sm px-1 py-1 text-sm transition-colors outline-none focus-visible:ring-2"
               >
                 Skip
               </button>
