@@ -114,7 +114,7 @@ export function SportPicker({
       ? "All"
       : selected.length === 1
         ? formatSportLabel(selected[0])
-        : `${selected.length} sports`;
+        : `${selected.length} activities`;
 
   return (
     // Bewusst nicht "relative": die Liste richtet sich an der Leiste aus.

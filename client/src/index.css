@@ -116,8 +116,9 @@
        (siehe fontSize in tailwind.config.js). Keine Kursive: nie berechnen. */
     letter-spacing: 0.01em;
     /* Stilsets wie in Figma und im Teilen-Bild: gebogenes l, runde Punkte,
-       G ohne Sporn, anderer Stern; dazu Ziffern gleicher Breite. */
-    font-feature-settings: "ss02", "ss03", "ss04", "ss09", "tnum";
+       G ohne Sporn, anderer Stern. Ziffern gleicher Breite nur, wo Zahlen
+       sich ändern (Klasse tabular-nums): sonst steht die 1 mit Lücke da. */
+    font-feature-settings: "ss02", "ss03", "ss04", "ss09";
     font-synthesis: none;
     caret-color: var(--primary);
     scrollbar-color: var(--border) transparent;
