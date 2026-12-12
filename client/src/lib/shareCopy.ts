@@ -20,7 +20,6 @@ const MONTHS = [
   "November",
   "December",
 ];
-const MONTHS_SHORT = MONTHS.map((month) => month.slice(0, 3));
 
 const parse = (value: string) => new Date(`${value}T00:00:00`);
 const sameDay = (a: Date, b: Date) =>
@@ -36,7 +35,6 @@ const shifted = (base: Date, months: number, days = 0) => {
   return next;
 };
 const day = (date: Date) => `${date.getDate()} ${MONTHS[date.getMonth()]}`;
-const shortYear = (date: Date) => `’${String(date.getFullYear() % 100).padStart(2, "0")}`;
 
 /** Gleiche Schnellwahlen wie im Datumsfeld, damit der Titel sie erkennt. */
 const RELATIVE: { label: string; from: (today: Date) => Date }[] = [
@@ -99,56 +97,18 @@ export function shareTitle(range: ShareRange, today = new Date()) {
   return "My routes";
 }
 
-/** "1 January to 30 November"; Jahre nur, wenn nicht das laufende. */
+/** Immer mit Jahr: "1 January 2026 to 12 December 2026". */
 export function shareDateLine(range: ShareRange, today = new Date()) {
   const start = startOf(range);
   const end = parse(range.to);
-  const thisYear = today.getFullYear();
+  const full = (date: Date) => `${day(date)} ${date.getFullYear()}`;
 
-  if (isAllTime(range, today)) {
-    return `Since ${day(parse(range.firstActivity!))} ${parse(range.firstActivity!).getFullYear()}`;
-  }
+  if (isAllTime(range, today)) return `Since ${full(parse(range.firstActivity!))}`;
   if (sameDay(start, end)) {
     const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(start);
-    const year = start.getFullYear() === thisYear ? "" : ` ${start.getFullYear()}`;
-    return `${weekday}, ${day(start)}${year}`;
+    return `${weekday}, ${full(start)}`;
   }
-  if (start.getFullYear() !== end.getFullYear()) {
-    return `${day(start)} ${start.getFullYear()} to ${day(end)} ${end.getFullYear()}`;
-  }
-  const year = end.getFullYear() === thisYear ? "" : ` ${end.getFullYear()}`;
-  return `${day(start)} to ${day(end)}${year}`;
-}
-
-/**
- * Kurzer Zeitraum für die Kennzahl im Sticker: Monate, bei kurzen
- * Zeiträumen Tage ("12 Nov – 12 Dec").
- */
-export function shareShortRange(range: ShareRange, today = new Date()) {
-  const start = startOf(range);
-  const end = parse(range.to);
-  const thisYear = today.getFullYear();
-  const month = (date: Date) => MONTHS_SHORT[date.getMonth()];
-  const days = (end.getTime() - start.getTime()) / 86_400_000;
-
-  if (isAllTime(range, today)) {
-    return `Since ${parse(range.firstActivity!).getFullYear()}`;
-  }
-  if (sameDay(start, end)) {
-    return `${start.getDate()} ${month(start)} ${start.getFullYear()}`;
-  }
-  if (start.getFullYear() !== end.getFullYear()) {
-    return days < 62
-      ? `${start.getDate()} ${month(start)} – ${end.getDate()} ${month(end)}`
-      : `${month(start)} ${shortYear(start)} – ${month(end)} ${shortYear(end)}`;
-  }
-  const year = end.getFullYear() === thisYear ? "" : ` ${end.getFullYear()}`;
-  if (days < 62) {
-    return start.getMonth() === end.getMonth()
-      ? `${start.getDate()}–${end.getDate()} ${month(end)}${year}`
-      : `${start.getDate()} ${month(start)} – ${end.getDate()} ${month(end)}${year}`;
-  }
-  return `${month(start)} – ${month(end)} ${end.getFullYear()}`;
+  return `${full(start)} to ${full(end)}`;
 }
 
 const kmFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });

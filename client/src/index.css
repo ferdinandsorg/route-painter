@@ -354,3 +354,27 @@
     clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 100%));
   }
 }
+
+/* Solange die Ladekarte steht, ruhen Zoom- und Info-Knöpfe; sie blenden
+   mit dem Ausblenden der Karte ein. */
+[data-map-controls],
+.maplibregl-ctrl-top-left {
+  transition:
+    opacity 500ms ease-out,
+    visibility 0s;
+}
+/* visibility: auch per Tastatur nicht erreichbar, solange unsichtbar. */
+[data-hud] [data-map-controls],
+[data-hud] .maplibregl-ctrl-top-left {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 500ms ease-out,
+    visibility 0s 500ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-map-controls],
+  .maplibregl-ctrl-top-left {
+    transition: none;
+  }
+}

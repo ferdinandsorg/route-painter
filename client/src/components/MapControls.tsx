@@ -37,6 +37,7 @@ export function MapControls() {
   return (
     <div
       data-slot="map-controls"
+      data-map-controls
       className="absolute top-3 right-3 z-10 flex flex-col gap-2 md:top-4 md:right-4"
     >
       <div className="bg-card border-border flex flex-col overflow-hidden rounded-xl border shadow-[0_2px_8px_var(--map-ctrl-shadow)]">

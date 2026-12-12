@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import type { AnimationProgress } from "@/types";
 
 type LoadingHudProps = {
+  /** Meldet, ob die Karte gerade zu sehen ist (für die Kartenknöpfe). */
+  onVisibleChange?: (visible: boolean) => void;
   loadingData: boolean;
   dataProgress: number;
   progress: AnimationProgress;
@@ -31,6 +33,7 @@ export function LoadingHud({
   error,
   onSkip,
   onRetry,
+  onVisibleChange,
 }: LoadingHudProps) {
   const busy = !error && (loadingData || progress.animating);
   const empty = !busy && !error && progress.total === 0;
@@ -46,6 +49,10 @@ export function LoadingHud({
     const timeout = window.setTimeout(() => setVisible(false), 2200);
     return () => window.clearTimeout(timeout);
   }, [busy, sticky]);
+
+  useEffect(() => {
+    onVisibleChange?.(visible);
+  }, [visible, onVisibleChange]);
 
   const drawnFraction =
     progress.total > 0 ? Math.min(1, progress.drawn / progress.total) : 0;

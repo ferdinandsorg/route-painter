@@ -80,6 +80,7 @@ function App() {
   const [to, setTo] = useState(initial.to);
   const [sport, setSport] = useState(initial.sport);
   const [mapStyle, setMapStyle] = useState<MapStyle>(initial.mapStyle);
+  const [hudVisible, setHudVisible] = useState(false);
   // Hat die Person die Karte selbst gewählt? Dann gilt ihre Wahl, sonst das Gerät.
   const styleChosen = useRef(initial.styleChosen);
   const [loading, setLoading] = useState(false);
@@ -294,7 +295,8 @@ function App() {
   }
 
   return (
-    <div className="h-dvh overflow-hidden">
+    // Zoom- und Info-Knöpfe erscheinen erst, wenn die Ladekarte ausblendet.
+    <div className="h-dvh overflow-hidden" data-hud={(authenticated && hudVisible) || undefined}>
       <RouteMap
         ref={mapRef}
         activities={activities}
@@ -316,6 +318,7 @@ function App() {
           error={loadError}
           onSkip={() => setSkipToken((token) => token + 1)}
           onRetry={() => loadRoutes()}
+          onVisibleChange={setHudVisible}
         />
       ) : null}
 

@@ -9,7 +9,6 @@ import {
   formatCount,
   formatKm,
   shareDateLine,
-  shareShortRange,
   shareTitle,
 } from "@/lib/shareCopy";
 import { formatSportLabel, getSportIcon } from "@/lib/sportIcons";
@@ -18,7 +17,7 @@ import type { Activity, MapStyle } from "@/types";
 /*
  * Zwei Teilen-Bilder im Story-Format (1080 × 1920), Maße aus Figma
  * ("Route Painter", Seite "Share-Bild"):
- *  - sticker: transparent, Kennzahlen oben, Routen, Fuß mit Website.
+ *  - sticker: transparent, Zeitraum und Kennzahlen oben, Routen, Fuß mit Website.
  *  - card:    echte Karte, darüber eine Card wie in der Oberfläche.
  * Die Canvas kann keine OpenType-Features schalten. Darum gibt es eine
  * Kopie der Schrift, in der sie fest eingebaut sind (scripts/
@@ -192,6 +191,25 @@ function fitStats(
   return { widths, value: fitted, free: available - total() };
 }
 
+/**
+ * Linke Kante jeder Kennzahl: gleich breite Spalten, solange jede Zahl in
+ * ihre Spalte passt; sonst dicht gepackt mit gleichem Abstand.
+ */
+function statColumns(widths: number[], available: number, free: number, maxGap: number) {
+  const column = available / widths.length;
+  const fits = widths.every(
+    (width, index) => width + (index < widths.length - 1 ? maxGap / 2 : 0) <= column,
+  );
+  if (fits) return widths.map((_, index) => index * column);
+  const gap = Math.min(maxGap, free / Math.max(1, widths.length - 1));
+  let x = 0;
+  return widths.map((width) => {
+    const at = x;
+    x += width + gap;
+    return at;
+  });
+}
+
 function routeBounds(activities: Activity[]): Bounds | null {
   let bounds: Bounds | null = null;
   for (const activity of activities) {
@@ -205,9 +223,10 @@ function routeBounds(activities: Activity[]): Bounds | null {
 
 const STICKER = {
   padX: 96,
-  statsTop: 160,
+  dateTop: 160,
+  statsTop: 246,
   statGap: 72,
-  routes: { top: 417, height: 1135 },
+  routes: { top: 470, height: 1082 },
   footerTop: 1684,
   label: { family: FONT, size: 34, weight: 400, color: "rgba(255,255,255,0.72)", line: 46 },
   value: { family: FONT, size: 56, weight: 600, color: "#FFFFFF", line: 76 },
@@ -275,22 +294,25 @@ async function renderSticker(input: ShareInput) {
   canvas.height = SHARE_HEIGHT;
   const ctx = canvas.getContext("2d")!;
   const stats = shareStats(input);
-  const items: Stat[] = [
-    stats.count,
-    stats.distance,
-    { label: "Period", value: shareShortRange(input) },
-  ];
-
-  // Kennzahlen nebeneinander; wird es zu breit, rücken sie zusammen und
-  // werden zuletzt kleiner.
+  const items: Stat[] = [stats.count, stats.distance];
+  if (stats.elevation) items.push(stats.elevation);
   const available = SHARE_WIDTH - 2 * STICKER.padX;
+
+  // Zeitraum über den Kennzahlen, lange Zeilen schrumpfen.
+  const dateText = shareDateLine(input);
+  const date: TextStyle = { ...STICKER.label };
+  const dateWidth = textWidth(ctx, dateText, date);
+  if (dateWidth > available) date.size = Math.floor((date.size * available) / dateWidth);
+  drawText(ctx, dateText, STICKER.padX, STICKER.dateTop, date);
+
+  // Kennzahlen in gleich breiten Spalten; wird es zu breit, rücken sie
+  // zusammen und werden zuletzt kleiner.
   const row = fitStats(ctx, items, available, STICKER.label, STICKER.value, 40);
-  const gap = Math.min(STICKER.statGap, row.free / (items.length - 1));
-  let x = STICKER.padX;
+  const columns = statColumns(row.widths, available, row.free, STICKER.statGap);
   items.forEach((item, index) => {
+    const x = STICKER.padX + columns[index];
     drawText(ctx, item.label, x, STICKER.statsTop, STICKER.label);
     drawText(ctx, item.value, x, STICKER.statsTop + 50, row.value);
-    x += row.widths[index] + gap;
   });
 
   drawRoutes(ctx, stats.drawn, {
@@ -573,16 +595,15 @@ async function renderCard(input: ShareInput) {
   drawText(ctx, dateText, left, y, dateLine);
   y += 46 + 40;
 
-  // Kennzahlen mit 72 Abstand; die Sportarten stehen darunter als Chips.
+  // Kennzahlen in gleich breiten Spalten; die Sportarten stehen darunter
+  // als Chips.
   const items: Stat[] = [stats.count, stats.distance];
   if (stats.elevation) items.push(stats.elevation);
   const row = fitStats(ctx, items, inner, label, value, 48);
-  const gap = Math.min(72, row.free / Math.max(1, items.length - 1));
-  let x = left;
+  const columns = statColumns(row.widths, inner, row.free, 72);
   items.forEach((item, index) => {
-    drawText(ctx, item.label, x, y, label);
-    drawText(ctx, item.value, x, y + 50, row.value);
-    x += row.widths[index] + gap;
+    drawText(ctx, item.label, left + columns[index], y, label);
+    drawText(ctx, item.value, left + columns[index], y + 50, row.value);
   });
   y += 126 + 32;
 
