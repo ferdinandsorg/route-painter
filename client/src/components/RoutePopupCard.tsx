@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import type { RouteProperties } from "@/lib/routePath";
+import { cn } from "@/lib/utils";
 import { formatSportLabel, SportIcon } from "@/lib/sportIcons";
 
 const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
@@ -61,10 +62,17 @@ export function RoutePopupCard({
 
       {onSportClick ? (
         // Klick filtert die Karte auf diese Sportart, im selben Zeitraum.
+        // Gewählt wie die Schnellwahlen im Datumsfeld: dunkel bei Hell,
+        // hell bei Dunkel; das x nimmt die Sportart aus der Auswahl.
         <Badge
           asChild
-          variant={sportActive ? "default" : "secondary"}
-          className="mt-3 gap-1.5"
+          variant="secondary"
+          className={cn(
+            "mt-3 gap-1.5 transition-colors",
+            sportActive
+              ? "bg-foreground text-background hover:bg-foreground/85 active:bg-foreground/75"
+              : "hover:bg-accent active:bg-accent"
+          )}
         >
           <button
             type="button"
@@ -72,10 +80,10 @@ export function RoutePopupCard({
             aria-pressed={sportActive}
             title={
               sportActive
-                ? "Show all activities"
+                ? `Remove ${sportLabel} from the filter`
                 : `Show only ${sportLabel}`
             }
-            className="focus-visible:ring-ring/50 cursor-pointer outline-none hover:opacity-80 focus-visible:ring-2 active:opacity-70"
+            className="focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-2"
           >
             {sportContent}
           </button>

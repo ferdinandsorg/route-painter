@@ -97,7 +97,10 @@ export function shareTitle(range: ShareRange, today = new Date()) {
   return "My routes";
 }
 
-/** Immer mit Jahr: "1 January 2026 to 12 December 2026". */
+/**
+ * Immer mit Jahr: "1 January to 12 December 2026", über den Jahreswechsel
+ * "12 December 2025 to 12 December 2026".
+ */
 export function shareDateLine(range: ShareRange, today = new Date()) {
   const start = startOf(range);
   const end = parse(range.to);
@@ -107,6 +110,9 @@ export function shareDateLine(range: ShareRange, today = new Date()) {
   if (sameDay(start, end)) {
     const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(start);
     return `${weekday}, ${full(start)}`;
+  }
+  if (start.getFullYear() === end.getFullYear()) {
+    return `${day(start)} to ${full(end)}`;
   }
   return `${full(start)} to ${full(end)}`;
 }

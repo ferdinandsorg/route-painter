@@ -115,8 +115,15 @@ export function ShareDialog({ input, onClose }: ShareDialogProps) {
   const file = current
     ? new File([current.blob], fileName, { type: "image/png" })
     : null;
-  const canShare =
-    !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+  // Mit einer kleinen Probedatei prüfen, damit die Knöpfe schon stimmen,
+  // bevor das Bild fertig ist (sonst stünde kurz "Save" statt "Share").
+  const [canShare] = useState(
+    () =>
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({
+        files: [new File(["probe"], "probe.png", { type: "image/png" })],
+      })
+  );
 
   // Auf dem Handy reicht ein Knopf: das Teilen-Menü kann das Bild auch
   // sichern (iOS: "Bild sichern") oder direkt an Instagram & Co. geben.
@@ -228,8 +235,8 @@ export function ShareDialog({ input, onClose }: ShareDialogProps) {
           <Button
             variant="ghost"
             size="lg"
-            className={cn(DIALOG_BUTTON, shareOnly && "w-full max-w-sm")}
-            disabled={!current}
+            className={DIALOG_BUTTON}
+            disabled={!file}
             onClick={share}
           >
             <Icon name="share" />

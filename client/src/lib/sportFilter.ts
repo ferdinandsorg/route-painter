@@ -40,6 +40,27 @@ export function isOnlySport(filter: string, sportType: string): boolean {
   );
 }
 
+/** Die Sportart ist ausdrücklich gewählt (nicht nur über "alle"). */
+export function hasSport(filter: string, sportType: string): boolean {
+  const type = sportType.trim().toLowerCase();
+  return parseSports(filter).some((sport) => sport.toLowerCase() === type);
+}
+
+/**
+ * Sportart an- oder abwählen. Aus "alle" wird nur diese Sportart; wird die
+ * letzte abgewählt, gilt wieder "alle".
+ */
+export function toggleSport(filter: string, sportType: string): string {
+  const type = sportType.trim();
+  const sports = parseSports(filter);
+  if (hasSport(filter, type)) {
+    return joinSports(
+      sports.filter((sport) => sport.toLowerCase() !== type.toLowerCase())
+    );
+  }
+  return joinSports([...sports, type]);
+}
+
 /** MapLibre-Filter für die gezeichneten Routen. */
 export function sportFilterExpression(filter: string) {
   const sports = parseSports(filter);

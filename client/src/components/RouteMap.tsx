@@ -50,9 +50,9 @@ import {
   type RouteProperties,
 } from "@/lib/routePath";
 import {
-  ALL_SPORTS,
-  isOnlySport,
+  hasSport,
   matchesSport,
+  toggleSport,
   sportFilterExpression,
 } from "@/lib/sportFilter";
 import type { Activity, AnimationProgress, MapStyle } from "@/types";
@@ -305,9 +305,17 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
       return state.acc.toGeoJSON();
     }, [animationDone, filteredActivities, committed]);
 
+    // Klickfläche: während der Animation die fertigen Routen, danach alle
+    // geladenen. Sonst wären Routen einer Sportart, die beim Laden
+    // ausgefiltert war, nach dem Umschalten sichtbar, aber nicht klickbar.
     const committedGeoJSON = useMemo<FeatureCollection>(
-      () => ({ type: "FeatureCollection", features: committed }),
-      [committed]
+      () => ({
+        type: "FeatureCollection",
+        features: animationDone
+          ? activities.flatMap((activity) => getRoutePath(activity)?.feature ?? [])
+          : committed,
+      }),
+      [animationDone, activities, committed]
     );
 
     useImperativeHandle(ref, () => ({
@@ -860,15 +868,17 @@ const RouteMapInner = forwardRef<RouteMapHandle, RouteMapProps>(
             >
               <RoutePopupCard
                 activity={popupInfo}
-                sportActive={isOnlySport(sportFilter, popupInfo.sport_type)}
+                sportActive={hasSport(sportFilter, popupInfo.sport_type)}
                 onSportClick={
                   onSportSelect
                     ? () => {
-                        setPopupInfo(null);
+                        // Abgewählt verschwindet die Route; gewählt bleibt
+                        // sie stehen, das Popup darf offen bleiben.
+                        if (hasSport(sportFilter, popupInfo.sport_type)) {
+                          setPopupInfo(null);
+                        }
                         onSportSelect(
-                          isOnlySport(sportFilter, popupInfo.sport_type)
-                            ? ALL_SPORTS
-                            : popupInfo.sport_type.trim()
+                          toggleSport(sportFilter, popupInfo.sport_type)
                         );
                       }
                     : undefined
